@@ -1,0 +1,217 @@
+---
+// What opens when you click the TV in my room: my top 7, laid out like a streaming home screen.
+import { SHOWS, posterSVG, metaLine } from '../data/shows.js';
+const first = SHOWS[0];
+const trailer = (s) => `https://www.youtube.com/results?search_query=${encodeURIComponent(s.title + " trailer")}`;
+---
+<div class="tvx" data-tvx hidden>
+  <div class="tvx-screen" role="dialog" aria-modal="true" aria-labelledby="tvx-title">
+    <header class="tvx-top">
+      <p class="tvx-brand">Tay<b>TV</b></p>
+      <p class="tvx-who">Yong's top 7</p>
+      <button type="button" class="tvx-x" data-tvx-close>Turn off ✕</button>
+    </header>
+
+    <section class="tvx-hero" data-hero style={`--a:${first.a};--b:${first.b}`}>
+      <div class="tvx-art" data-hero-art><Fragment set:html={posterSVG(first, "pst big")} /></div>
+      <div class="tvx-copy" data-hero-copy>
+        <p class="tvx-rank"><b data-hero-n>1</b><span>in Yong's top 7</span><span class="tvx-kind" data-hero-kind>{first.kind}</span></p>
+        <h2 class="tvx-title" id="tvx-title" data-hero-title>{first.title}</h2>
+        <p class="tvx-meta" data-hero-meta>{metaLine(first)}</p>
+        <p class="tvx-log" data-hero-log>{first.log}</p>
+        <p class="tvx-why" data-hero-why hidden={!first.why}>{first.why}</p>
+        <div class="tvx-btns">
+          <a class="b-play" data-hero-trailer href={trailer(first)} target="_blank" rel="noopener">▶ Trailer</a>
+          <button type="button" class="b-next" data-next>Next up →</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tvx-row" aria-label="Yong's top 7">
+      <div class="tvx-rowhead">
+        <h3>Top 7 in my room today</h3>
+        <div class="tvx-arrows"><button type="button" data-scroll="-1" aria-label="Scroll left">‹</button><button type="button" data-scroll="1" aria-label="Scroll right">›</button></div>
+      </div>
+      <ol class="tvx-list" data-list>
+        {SHOWS.map((s, i) => (
+          <li>
+            <button type="button" class={i === 0 ? "tvx-card on" : "tvx-card"} data-i={i} aria-label={`${i + 1}. ${s.title}`}>
+              <span class="tvx-num" aria-hidden="true">{i + 1}</span>
+              <span class={`tvx-poster ${s.ink} ${s.type}`} style={`--a:${s.a};--b:${s.b}`}>
+                <Fragment set:html={posterSVG(s)} />
+                <span class="tvx-pt">{s.title}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </div>
+</div>
+
+<script>
+  import { SHOWS, posterSVG, metaLine } from "../data/shows.js";
+  const tv = document.querySelector("[data-tvx]");
+  if (tv) {
+    const $ = (s) => tv.querySelector(s);
+    const hero = $("[data-hero]"), copy = $("[data-hero-copy]"), art = $("[data-hero-art]"), list = $("[data-list]");
+    const cards = [...tv.querySelectorAll(".tvx-card")];
+    const trailer = (s) => `https://www.youtube.com/results?search_query=${encodeURIComponent(s.title + " trailer")}`;
+    let cur = 0, last = null, swapT = 0;
+
+    function show(i, focus = false) {
+      i = (i + SHOWS.length) % SHOWS.length;
+      if (i === cur && art.childElementCount) { if (focus) cards[i].focus(); return; }
+      cur = i;
+      const s = SHOWS[i];
+      cards.forEach((c, k) => c.classList.toggle("on", k === i));
+      cards[i].scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      if (focus) cards[i].focus({ preventScroll: true });
+      hero.classList.add("swap");
+      clearTimeout(swapT);
+      swapT = setTimeout(() => {
+        hero.style.setProperty("--a", s.a); hero.style.setProperty("--b", s.b);
+        art.innerHTML = posterSVG(s, "pst big");
+        $("[data-hero-n]").textContent = String(i + 1);
+        $("[data-hero-kind]").textContent = s.kind;
+        $("[data-hero-title]").textContent = s.title;
+        $("[data-hero-meta]").textContent = metaLine(s);
+        $("[data-hero-log]").textContent = s.log;
+        const why = $("[data-hero-why]"); why.textContent = s.why || ""; why.hidden = !s.why;
+        $("[data-hero-trailer]").href = trailer(s);
+        hero.classList.remove("swap");
+      }, 220);
+    }
+
+    function open() {
+      if (!tv.hidden) return;
+      last = document.activeElement;
+      tv.hidden = false;
+      document.documentElement.classList.add("sheet-open", "tv-open");
+      tv.classList.remove("off");
+      requestAnimationFrame(() => tv.classList.add("on"));
+      setTimeout(() => $("[data-tvx-close]").focus({ preventScroll: true }), 50);
+      history.replaceState(null, "", "#tv");
+    }
+    function close() {
+      if (tv.hidden || tv.classList.contains("off")) return;
+      tv.classList.add("off");
+      tv.classList.remove("on");
+      setTimeout(() => {
+        tv.hidden = true; tv.classList.remove("off");
+        document.documentElement.classList.remove("sheet-open", "tv-open");
+      }, 520);
+      history.replaceState(null, "", location.pathname);
+      last?.focus?.({ preventScroll: true });
+    }
+
+    cards.forEach((c, i) => c.addEventListener("click", () => show(i)));
+    $("[data-next]").addEventListener("click", () => show(cur + 1));
+    $("[data-tvx-close]").addEventListener("click", close);
+    tv.querySelectorAll("[data-scroll]").forEach((b) => b.addEventListener("click", () => list.scrollBy({ left: +b.dataset.scroll * list.clientWidth * 0.8, behavior: "smooth" })));
+    addEventListener("keydown", (e) => {
+      if (tv.hidden) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight") { e.preventDefault(); show(cur + 1, true); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); show(cur - 1, true); }
+    });
+    addEventListener("tv:open", open);
+    if (location.hash === "#tv") setTimeout(open, 700);
+  }
+</script>
+
+<style>
+  .tvx { position: fixed; inset: 0; z-index: 90; display: grid; place-items: stretch; background: rgba(0, 0, 0, 0); transition: background 0.4s; }
+  .tvx[hidden] { display: none; }
+  .tvx.on { background: rgba(0, 0, 0, 0.6); }
+  .tvx-screen {
+    position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    background: #0b0b0c; color: #f1f0ec; font-family: var(--sans);
+    clip-path: inset(50% 0 50% 0); filter: brightness(2.6);
+  }
+  .tvx-screen::-webkit-scrollbar { display: none; }
+  /* the screen switching on: a bright line that opens up */
+  .tvx.on .tvx-screen { animation: tvOn 0.62s cubic-bezier(0.2, 0.9, 0.2, 1) forwards; }
+  .tvx.off .tvx-screen { animation: tvOff 0.5s cubic-bezier(0.6, 0, 0.8, 0.4) forwards; }
+  @keyframes tvOn {
+    0% { clip-path: inset(50% 0 50% 0); filter: brightness(3); }
+    35% { clip-path: inset(49.4% 0 49.4% 0); filter: brightness(3); }
+    100% { clip-path: inset(0 0 0 0); filter: brightness(1); }
+  }
+  @keyframes tvOff {
+    0% { clip-path: inset(0 0 0 0); filter: brightness(1); }
+    55% { clip-path: inset(49.4% 0 49.4% 0); filter: brightness(2.6); }
+    100% { clip-path: inset(49.4% 50% 49.4% 50%); filter: brightness(3); }
+  }
+  @media (prefers-reduced-motion: reduce) { .tvx.on .tvx-screen, .tvx.off .tvx-screen { animation-duration: 0.01s; } }
+
+  .tvx-top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 1.6rem; padding: 1.1rem var(--pad); background: linear-gradient(#0b0b0cdd, transparent); }
+  .tvx-brand { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.04em; }
+  .tvx-brand b { margin-left: 0.12em; padding: 0 0.2em; border-radius: 3px; background: var(--accent-2); color: #0b0b0c; }
+  .tvx-who { margin: 0; font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; color: #a7a59e; }
+  .tvx-x { margin-left: auto; font: 500 0.7rem var(--mono); text-transform: uppercase; color: #f1f0ec; background: #ffffff14; border: 1px solid #ffffff33; border-radius: 999px; padding: 0.5rem 0.9rem; cursor: pointer; }
+  .tvx-x:hover { background: #f1f0ec; color: #0b0b0c; }
+
+  .tvx-hero { position: relative; min-height: max(30rem, 66vh); display: flex; align-items: flex-end; overflow: hidden; background: linear-gradient(160deg, var(--a), var(--b)); transition: background 0.5s; }
+  .tvx-art { position: absolute; top: 0; right: 0; bottom: 0; width: 58%; transition: opacity 0.22s, transform 0.6s var(--ease-out); }
+  .tvx-art :global(.pst) { width: 100%; height: 100%; display: block; }
+  .tvx-hero::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, #0b0b0c 22%, #0b0b0cb0 46%, transparent 72%), linear-gradient(0deg, #0b0b0c 0%, transparent 34%); }
+  .tvx-copy { position: relative; z-index: 2; max-width: 38rem; padding: 7rem var(--pad) 2.6rem; transition: opacity 0.22s, transform 0.5s var(--ease-out); }
+  .tvx-hero.swap .tvx-copy { opacity: 0; transform: translateY(10px); }
+  .tvx-hero.swap .tvx-art { opacity: 0; transform: scale(1.03); }
+  .tvx-rank { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.9rem; font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; color: #d9d7d0; }
+  .tvx-rank b { display: grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 3px; background: #f1f0ec; color: #0b0b0c; font-size: 0.8rem; }
+  .tvx-kind { padding-left: 0.6rem; border-left: 1px solid #ffffff40; color: #a7a59e; }
+  .tvx-title { margin: 0 0 0.8rem; font-family: var(--display); font-weight: 700; font-size: clamp(2.4rem, 6vw, 5rem); line-height: 0.92; letter-spacing: -0.045em; text-wrap: balance; }
+  .tvx-meta { margin: 0 0 1rem; font-family: var(--mono); font-size: 0.72rem; color: #a7a59e; }
+  .tvx-log { margin: 0 0 1rem; font-size: 1.08rem; line-height: 1.5; color: #e3e1da; max-width: 34rem; }
+  .tvx-why { margin: 0 0 1rem; font-family: var(--italic); font-style: italic; font-size: 1.35rem; line-height: 1.3; color: #f1f0ec; }
+  .tvx-why::before { content: "Yong: "; font-family: var(--mono); font-style: normal; font-size: 0.68rem; text-transform: uppercase; color: var(--accent-2); vertical-align: 0.2em; }
+  .tvx-btns { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; }
+  .b-play, .b-next { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.75rem 1.4rem; border-radius: 4px; font: 600 1rem var(--sans); text-decoration: none; cursor: pointer; border: 0; transition: transform 0.3s var(--ease-back), background 0.3s; }
+  .b-play { background: #f1f0ec; color: #0b0b0c; }
+  .b-play:hover { background: #fff; transform: scale(1.04); }
+  .b-next { background: #ffffff2e; color: #f1f0ec; }
+  .b-next:hover { background: #ffffff45; transform: scale(1.04); }
+
+  .tvx-row { position: relative; padding: 1.4rem 0 3rem; }
+  .tvx-rowhead { display: flex; align-items: baseline; justify-content: space-between; padding: 0 var(--pad); }
+  .tvx-row h3 { margin: 0 0 0.9rem; font-family: var(--display); font-weight: 600; font-size: 1.3rem; letter-spacing: -0.02em; }
+  .tvx-arrows { display: flex; gap: 0.4rem; }
+  .tvx-arrows button { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid #ffffff33; background: none; color: #f1f0ec; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+  .tvx-arrows button:hover { background: #f1f0ec; color: #0b0b0c; }
+  .tvx-list { list-style: none; display: flex; gap: 0.4rem; margin: 0; padding: 1rem var(--pad) 1.4rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 var(--pad); scrollbar-width: none; }
+  .tvx-list::-webkit-scrollbar { display: none; }
+  .tvx-list li { flex: none; scroll-snap-align: start; }
+  .tvx-card { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; align-items: flex-end; }
+  .tvx-num {
+    font-family: var(--display); font-weight: 800; font-size: clamp(7rem, 13vw, 11.5rem); line-height: 0.74; letter-spacing: -0.09em;
+    color: #0b0b0c; -webkit-text-stroke: 3px #6c6a64; margin-right: -0.16em; position: relative; z-index: 0; user-select: none;
+    transition: -webkit-text-stroke-color 0.3s;
+  }
+  .tvx-poster { position: relative; z-index: 1; display: block; width: clamp(8.5rem, 13vw, 11rem); aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: linear-gradient(var(--a), var(--b)); box-shadow: 0 10px 30px #00000066; transition: transform 0.45s var(--ease-back), box-shadow 0.3s, outline-color 0.3s; outline: 3px solid transparent; outline-offset: 3px; }
+  .tvx-poster :global(.pst) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tvx-card:hover .tvx-poster, .tvx-card:focus-visible .tvx-poster { transform: translateY(-8px) scale(1.06); box-shadow: 0 18px 40px #000000aa; }
+  .tvx-card:hover .tvx-num { -webkit-text-stroke-color: #b8b6ae; }
+  .tvx-card.on .tvx-poster { outline-color: #f1f0ec; }
+  .tvx-card.on .tvx-num { -webkit-text-stroke-color: #f1f0ec; }
+
+  /* titles on the posters, each with its own type */
+  .tvx-pt { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.4rem 0.6rem 0.6rem; font-family: var(--display); font-weight: 700; font-size: 1rem; line-height: 1; letter-spacing: -0.02em; text-align: center; }
+  .light .tvx-pt { color: #f6f1e8; background: linear-gradient(transparent, #000000b0); }
+  .dark .tvx-pt { color: #1d1c1a; background: linear-gradient(transparent, #ffffffa0); }
+  .t-caps .tvx-pt { text-transform: uppercase; letter-spacing: 0.08em; font-size: 1.05rem; }
+  .t-serif .tvx-pt { font-family: var(--italic); font-style: italic; font-weight: 400; font-size: 1.15rem; letter-spacing: 0; }
+  .t-low .tvx-pt { text-transform: lowercase; font-size: 1.15rem; letter-spacing: -0.04em; }
+  .t-spaced .tvx-pt { font-family: var(--italic); text-transform: uppercase; font-weight: 400; letter-spacing: 0.16em; font-size: 0.95rem; }
+  .t-round .tvx-pt { font-style: italic; font-size: 1.1rem; }
+  .t-wide .tvx-pt { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.82rem; color: #f3d27a; }
+
+  @media (max-width: 760px) {
+    .tvx-art { width: 100%; opacity: 0.55; }
+    .tvx-hero::before { background: linear-gradient(0deg, #0b0b0c 8%, #0b0b0cc0 48%, #0b0b0c40 100%); }
+    .tvx-copy { padding-top: 12rem; }
+    .tvx-who { display: none; }
+    .tvx-arrows { display: none; }
+  }
+</style>

@@ -5,6 +5,8 @@ import Turntable from '../components/Turntable.astro';
 import Training from '../components/Training.astro';
 import Bookshelf from '../components/Bookshelf.astro';
 import NotesWall from '../components/NotesWall.astro';
+import TV from '../components/TV.astro';
+import FilmRoll from '../components/FilmRoll.astro';
 import { buildFood } from '../data/food.js';
 import { PHOTOS } from '../data/photos.js';
 import { COUNTRIES, HOME } from '../data/travel.js';
@@ -59,7 +61,6 @@ const shelf = [
 const bookFaces = books.map(([c, h], i) => ({ ...onX(1.32, 0.6 + i * 0.36, 4.0, 0.3, h, "bk"), fill: c, i }));
 const sleeves = ["#d4b06a", "#9aa88f", "#c08e6f", "#e8e2d6", "#8d94a8"].map((c, i) => ({ ...onX(1.33, 0.6 + i * 0.5, 2.1 + (i % 2) * 0.1, 0.45, 1.3, "sl"), fill: c, i }));
 const crate = onX(1.34, 0.55, 2.0, 2.7, 0.7, "dark l");
-const notebooks = [0, 1, 2].map((i) => onX(1.33, 0.7 + (i % 2) * 0.1, 0.25 + i * 0.22, 1.6, 0.2, i % 2 ? "white l" : "white t"));
 const keyboard = [...box(2.2, 0.5, 2.3, 3.4, 1.0, 0.28, "dark"), flat(2.3, 0.62, 3.2, 0.5, 2.585, "keys")];
 const keyLines = Array.from({ length: 15 }, (_, i) => line([2.3 + (i + 1) * 0.2, 0.62, 2.585], [2.3 + (i + 1) * 0.2, 1.12, 2.585]));
 const stand = [line([2.8, 0.85, 0], [4.9, 0.85, 2.3]), line([4.9, 0.85, 0], [2.8, 0.85, 2.3]), line([2.8, 1.2, 0], [4.9, 1.2, 2.3]), line([4.9, 1.2, 0], [2.8, 1.2, 2.3]), line([2.8, 0.85, 0], [2.8, 1.25, 0]), line([4.9, 0.85, 0], [4.9, 1.25, 0])];
@@ -72,7 +73,12 @@ const bed = [
   ...box(6.45, 2.3, 1.0, 4.1, 3.75, 0.62, "accent"),
   flat(6.45, 2.3, 4.1, 0.45, 1.625, "fold"),
 ];
-const plant = box(0.25, 3.8, 0, 0.7, 0.7, 0.75, "accent");
+const plant = box(10.95, 0.35, 0, 0.7, 0.7, 0.75, "accent");
+// TV on a low console under the map (left wall)
+const tvConsole = [...box(0.05, 3.75, 0, 1.0, 2.3, 0.78, "wood"), onX(1.06, 3.85, 0.1, 1.02, 0.58, "white r"), onX(1.06, 4.95, 0.1, 1.0, 0.58, "white r")];
+const tvKnobs = [[1.07, 4.72, 0.42], [1.07, 5.1, 0.42]].map(([x, y, z]) => P(x, y, z));
+const tvSet = [...box(0.45, 4.0, 0.78, 0.4, 0.12, 0.08, "dark"), ...box(0.45, 5.6, 0.78, 0.4, 0.12, 0.08, "dark"), ...box(0.55, 3.8, 0.86, 0.1, 2.2, 1.4, "dark")];
+const tvGlow = flat(1.12, 3.6, 2.2, 2.6, 0.01, "tv-glow");
 // a little climbing wall on the right wall: plywood, t-nuts and proper jugs
 const climbPanel = box(2.3, 0, 3.0, 3.7, 0.12, 4.6, "ply");
 const JUGS = [
@@ -115,7 +121,7 @@ const homePin = mxy(HOME.ll);
 
   <section class="room-wrap" aria-label="My room">
     <div class="room-scroll">
-      <svg class="room t-day" viewBox="440 40 720 700" data-room role="img" aria-label="An isometric drawing of my room: bookshelf, keyboard, viola, bed under a window, a world map, a desk with a laptop, and a gym mat with a barbell">
+      <svg class="room t-day" viewBox="440 40 720 700" data-room role="img" aria-label="An isometric drawing of my room: bookshelf, keyboard, viola, bed under a window, a world map over a TV, a desk with a laptop, and a gym mat with a barbell">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sk1" /><stop offset="1" class="sk2" /></linearGradient>
         </defs>
@@ -216,7 +222,37 @@ const homePin = mxy(HOME.ll);
           <g class="obj" data-open="vinyl" data-k="vinyl" data-tag="Records — put one on" tabindex="0" role="button" aria-label="Records: open the vinyl">
             <g class="wig">{sleeves.map((f) => <polygon points={f.p} class="sl" style={`fill:${f.fill};--n:${f.i}`} />)}<polygon points={crate.p} class={crate.c} /></g>
           </g>
-          {notebooks.map((f) => <polygon points={f.p} class={f.c} />)}
+          <!-- bottom shelf: film camera, a box of prints, a roll of film -->
+          <g class="obj" data-open="photos" data-k="camera" data-tag="Film camera — photos" tabindex="0" role="button" aria-label="Film camera: open photos">
+            <g class="wig">
+              <g transform={mX(1.33, 3.3, 1.86)}>
+                <g class="prints">
+                  <rect x="22" y="62" width="40" height="34" transform="rotate(-9 42 79)" class="print" /><rect x="27" y="67" width="30" height="20" transform="rotate(-9 42 79)" class="print-a" />
+                  <rect x="60" y="58" width="38" height="34" transform="rotate(7 79 75)" class="print" /><rect x="65" y="63" width="28" height="20" transform="rotate(7 79 75)" class="print-b" />
+                </g>
+                <rect x="12" y="96" width="100" height="68" class="pbox" />
+                <rect x="8" y="84" width="108" height="16" class="plid" />
+                <rect x="38" y="114" width="48" height="22" class="plabel" />
+                <path d="M46 122 H78 M46 129 H68" class="ol" />
+                <path d="M134 100 C140 40 166 30 196 30 C226 30 250 40 254 100" class="strap" />
+                <rect x="126" y="100" width="136" height="64" rx="6" class="cam-body" />
+                <path d="M134 112 H254 M134 152 H254" class="cam-tex" />
+                <rect x="126" y="76" width="136" height="28" rx="6" class="cam-top" />
+                <rect x="140" y="68" width="20" height="9" rx="2" class="cam-top" />
+                <circle cx="230" cy="72" r="6" class="cam-top" />
+                <rect x="138" y="83" width="22" height="13" rx="2" class="cam-win" />
+                <rect x="232" y="83" width="18" height="13" rx="2" class="cam-win" />
+                <circle cx="194" cy="134" r="31" class="cam-ring" />
+                <circle cx="194" cy="134" r="22" class="cam-glass" />
+                <circle cx="194" cy="134" r="12" class="cam-iris" />
+                <path d="M181 124 a16 16 0 0 1 12 -6" class="cam-shine" />
+                <circle cx="194" cy="134" r="70" class="cam-flash" />
+                <rect x="266" y="128" width="16" height="36" rx="2" class="can" />
+                <rect x="264" y="122" width="20" height="8" rx="2" class="can-cap" />
+                <rect x="266" y="140" width="16" height="10" class="can-band" />
+              </g>
+            </g>
+          </g>
 
           <!-- keyboard + viola -->
           <g class="obj" data-open="music" data-k="keys" data-tag="Keys — music" tabindex="0" role="button" aria-label="Keyboard: open music">
@@ -248,7 +284,27 @@ const homePin = mxy(HOME.ll);
           </g>
 
           <!-- plant -->
-          <g class="plant">{plant.map((f) => <polygon points={f.p} class={f.c} />)}<g transform={at(0.6, 4.15, 0.75, 0.9)}><path d="M0 0 C-14 -30 -26 -36 -38 -38 M0 0 C6 -30 18 -40 32 -44 M0 0 C-2 -24 -4 -40 0 -58 M0 0 C12 -18 24 -22 36 -20" class="leaf" /></g></g>
+          <g class="plant">{plant.map((f) => <polygon points={f.p} class={f.c} />)}<g transform={at(11.3, 0.7, 0.75, 0.9)}><path d="M0 0 C-14 -30 -26 -36 -38 -38 M0 0 C6 -30 18 -40 32 -44 M0 0 C-2 -24 -4 -40 0 -58 M0 0 C12 -18 24 -22 36 -20" class="leaf" /></g></g>
+
+          <!-- TV: my top 7 -->
+          <g class="obj" data-act="tv" data-k="tv" data-tag="TV — my top 7" tabindex="0" role="button" aria-label="TV: what I'm watching">
+            <g class="wig">
+              <polygon points={tvGlow.p} class={tvGlow.c} />
+              {tvConsole.map((f) => <polygon points={f.p} class={f.c} />)}
+              {tvKnobs.map(([x, y]) => <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r="2.6" class="ink-f" />)}
+              {tvSet.map((f) => <polygon points={f.p} class={f.c} />)}
+              <g transform={mX(0.66, 5.92, 2.18)}>
+                <rect x="0" y="0" width="204" height="124" class="tv-scr" />
+                <g class="tv-on">
+                  <rect x="0" y="0" width="204" height="76" class="tv-hero" />
+                  <circle cx="150" cy="34" r="24" class="tv-hart" />
+                  <rect x="10" y="30" width="66" height="10" rx="2" class="tv-txt" /><rect x="10" y="45" width="46" height="5" rx="2" class="tv-txt dim" /><rect x="10" y="57" width="24" height="9" rx="2" class="tv-btn" />
+                  {["#6e1111", "#3a1a6e", "#7fc0e0", "#1d2c4a", "#8fd19e", "#5a2366", "#e0a35a"].map((c, i) => <rect x={6 + i * 29} y="84" width="24" height="34" rx="2" style={`fill:${c}`} />)}
+                </g>
+                <path d="M0 0 L64 0 L0 76 Z" class="tv-glare" />
+              </g>
+            </g>
+          </g>
 
           <!-- desk: work -->
           {desk.map((f) => <polygon points={f.p} class={f.c} />)}
@@ -270,7 +326,7 @@ const homePin = mxy(HOME.ll);
             </g>
           </g>
           <g class="obj" data-open="food" data-k="noodles" data-tag="Noodles — food" tabindex="0" role="button" aria-label="Bowl of noodles: open food">
-            <g class="wig" transform={at(1.5, 7.7, 2.62, 0.55)}>
+            <g class="wig" transform={at(1.55, 7.75, 2.62, 0.55) + " scale(-1 1)"}>
               <path class="steam-p" d="M-20 -60 c-10 -16 10 -24 0 -40 c-10 -16 10 -24 0 -40" /><path class="steam-p" d="M0 -64 c-10 -16 10 -24 0 -40 c-10 -16 10 -24 0 -40" /><path class="steam-p" d="M20 -60 c-10 -16 10 -24 0 -40 c-10 -16 10 -24 0 -40" />
               <path d="M-48 -48 H48 C48 -16 28 0 0 0 C-28 0 -48 -16 -48 -48 Z" class="ink-f" />
               <path d="M-42 -34 C-22 -26 22 -26 42 -34" class="band" />
@@ -296,10 +352,12 @@ const homePin = mxy(HOME.ll);
   </section>
 
   <nav class="wrap room-list mono" aria-label="Things in the room">
-    {[["music", "Music"], ["vinyl", "Records"], ["training", "Training"], ["climbing", "Climbing"], ["reading", "Reading"], ["food", "Eating"], ["work", "Work"]].map(([id, t]) => <button type="button" data-open={id}>{t}</button>)}
+    {[["music", "Music"], ["vinyl", "Records"], ["training", "Training"], ["climbing", "Climbing"], ["reading", "Reading"], ["photos", "Photos"], ["food", "Eating"], ["work", "Work"]].map(([id, t]) => <button type="button" data-open={id}>{t}</button>)}
     <a href="/travel" data-wipe="Travel">Travel →</a>
+    <button type="button" data-tv>Watching</button>
     <button type="button" data-open="wall">Leave a note</button>
   </nav>
+  <TV />
 
   <!-- what opens when you click something -->
   <div class="drawer" data-drawer hidden>
@@ -383,6 +441,9 @@ const homePin = mxy(HOME.ll);
             <span class="eat-cta"><span class="h-m">Open the map</span><span class="eat-arrow">→</span></span>
           </a>
         </section>
+        <section class="pn" data-panel="photos" hidden>
+          <FilmRoll />
+        </section>
         <section class="pn" data-panel="wall" hidden>
           <NotesWall />
         </section>
@@ -413,6 +474,7 @@ const homePin = mxy(HOME.ll);
     climbing: ["Climbing", "Bouldering, V3–V4"], reading: ["Reading", "The good shelf"],
     food: ["Eating", "Spots I've tried, scored out of ten"], work: ["Work", "Where I am on weekdays"],
     wall: ["Wall", "Leave me a note. I read every one."],
+    photos: ["Photos", "Off the film camera"],
   };
 
   // sky follows New York time; the window cycles it
@@ -463,6 +525,7 @@ const homePin = mxy(HOME.ll);
     const go = () => {
       if (o.dataset.act === "sky") { sky = (sky + 1) % 3; setSky(); return; }
       if (o.dataset.act === "lamp") { document.querySelector("[data-theme-toggle]")?.click(); return; }
+      if (o.dataset.act === "tv") { dispatchEvent(new CustomEvent("tv:open")); return; }
       if (o.dataset.act === "bed") { o.classList.remove("boing"); void o.getBoundingClientRect(); o.classList.add("boing"); return; }
       if (o.dataset.go) { const a = document.createElement("a"); a.href = o.dataset.go; a.dataset.wipe = "Travel"; a.hidden = true; document.body.append(a); a.click(); return; }
       if (o.dataset.open) { focusCam(o); open(o.dataset.open, o.dataset.scroll); }
@@ -470,6 +533,7 @@ const homePin = mxy(HOME.ll);
     o.addEventListener("click", go);
     o.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
+  document.querySelector(".room-list [data-tv]")?.addEventListener("click", () => dispatchEvent(new CustomEvent("tv:open")));
   document.querySelectorAll(".room-list [data-open], [data-open-panel]").forEach((b) => b.addEventListener("click", () => open(b.dataset.open || b.dataset.openPanel)));
 
   // the tiny notes on the wall show real notes (colours + how many)
@@ -760,6 +824,38 @@ const homePin = mxy(HOME.ll);
   .jug-in { fill: rgba(25, 20, 16, 0.55); }
   .jug-hi { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 4; stroke-linecap: round; }
   .jug-bolt { fill: #d9d4c8; stroke: #2b2723; stroke-width: 2; }
+  /* TV: dark until you hover, then it switches on and lights the floor */
+  .room :global(.tv-scr) { fill: #1b1e22; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.tv-on) { opacity: 0; transition: opacity 0.35s; }
+  .room :global(.tv-hero) { fill: #6e1111; }
+  .room :global(.tv-hart) { fill: #d8432f; }
+  .room :global(.tv-txt) { fill: #f1f0ec; } .room :global(.tv-txt.dim) { opacity: 0.5; }
+  .room :global(.tv-btn) { fill: #f1f0ec; }
+  .room :global(.tv-glare) { fill: #ffffff; opacity: 0.07; }
+  .room polygon.tv-glow { fill: #8fb8ff; stroke: none; opacity: 0; transition: opacity 0.4s; }
+  .obj[data-k="tv"]:hover :global(.tv-on), .obj[data-k="tv"]:focus-visible :global(.tv-on) { opacity: 1; }
+  .obj[data-k="tv"]:hover polygon.tv-glow { opacity: 0.18; }
+  /* film camera on the bottom shelf: prints peek up, the flash fires */
+  .room :global(.print) { fill: #fbf8f1; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.print-a) { fill: #8fc3dd; } .room :global(.print-b) { fill: #9cc58a; }
+  .room :global(.pbox) { fill: #c9a56b; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.plid) { fill: #b8925a; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.plabel) { fill: #f4efe3; stroke: #2b2723; stroke-width: 1.6; }
+  .room :global(.strap) { fill: none; stroke: #2b2723; stroke-width: 5; stroke-linecap: round; }
+  .room :global(.cam-body) { fill: #2f2c29; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.cam-tex) { stroke: #47423d; stroke-width: 1.5; stroke-dasharray: 2 4; fill: none; }
+  .room :global(.cam-top) { fill: #dcd8cf; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.cam-win) { fill: #3d4b5a; stroke: #2b2723; stroke-width: 1.6; }
+  .room :global(.cam-ring) { fill: #cfcac0; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.cam-glass) { fill: #1f2326; stroke: #2b2723; stroke-width: 2; }
+  .room :global(.cam-iris) { fill: #34414d; }
+  .room :global(.cam-shine) { fill: none; stroke: #fff; stroke-opacity: 0.6; stroke-width: 3; stroke-linecap: round; }
+  .room :global(.cam-flash) { fill: #fffbe6; opacity: 0; pointer-events: none; }
+  .room :global(.can) { fill: #2b2723; } .room :global(.can-cap) { fill: #2b2723; } .room :global(.can-band) { fill: #e8c23a; }
+  .room :global(.prints) { transition: translate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .obj[data-k="camera"]:hover :global(.prints) { translate: 0 -14px; }
+  .obj[data-k="camera"]:hover :global(.cam-flash) { animation: flash 0.7s ease-out; }
+  @keyframes flash { 0% { opacity: 0; } 8% { opacity: 0.95; } 100% { opacity: 0; } }
   .wn-p { stroke: #2b2723; stroke-width: 2.5; }
   .wn.yellow .wn-p { fill: #f7e59c; } .wn.pink .wn-p { fill: #f3cfc8; } .wn.green .wn-p { fill: #d6e6d3; } .wn.blue .wn-p { fill: #cfe0ec; }
   .wn-s { fill: none; stroke: #2b2723; stroke-width: 2.4; stroke-linecap: round; opacity: 0.55; }

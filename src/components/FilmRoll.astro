@@ -1,0 +1,125 @@
+---
+// The photo roll the camera on my shelf opens: laid out like a contact sheet, click a frame to see it big.
+import { ROLL } from '../data/photos.js';
+const shots = ROLL.filter((p) => p.src);
+const PER = 3;
+const strips = [];
+for (let i = 0; i < Math.max(shots.length, 1); i += PER) strips.push(shots.slice(i, i + PER));
+const frameNo = (i) => (i % 2 ? `${(i - 1) / 2 + 1}A` : `${i / 2 + 1}`);
+---
+<div class="roll" data-roll>
+  {shots.length ? (
+    <div class="strips">
+      {strips.map((strip, si) => (
+        <div class="strip">
+          <p class="edge"><span>TAY 400</span><span>{strip.map((_, k) => frameNo((si * PER + k) * 2)).join("   ")}</span><span>▸</span></p>
+          <div class="frames" style={`--n:${PER}`}>
+            {strip.map((p, k) => {
+              const i = si * PER + k;
+              return (
+                <button type="button" class={p.fav ? "fr fav" : "fr"} data-i={i} aria-label={p.caption || `Photo ${i + 1}`}>
+                  <img src={p.src} alt={p.caption || ""} loading="lazy" decoding="async" />
+                  {p.fav ? <svg class="pick" viewBox="0 0 120 80" preserveAspectRatio="none" aria-hidden="true"><path d="M60 6 C96 4 116 18 114 40 C112 64 86 76 56 74 C24 72 4 58 6 38 C8 18 30 6 66 8" /></svg> : null}
+                </button>
+              );
+            })}
+          </div>
+          <p class="edge lo"><span>{String(si * PER + 1).padStart(2, "0")}</span><span>SAFETY FILM</span><span>{String(si * PER + strip.length).padStart(2, "0")}</span></p>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div class="strips">
+      <div class="strip">
+        <p class="edge"><span>TAY 400</span><span>1   1A   2</span><span>▸</span></p>
+        <div class="frames" style={`--n:${PER}`}>{[0, 1, 2].map(() => <span class="fr blank"></span>)}</div>
+        <p class="edge lo"><span>01</span><span>SAFETY FILM</span><span>03</span></p>
+      </div>
+      <p class="hand lab">the roll's still at the lab. photos soon.</p>
+    </div>
+  )}
+
+  <dialog class="rl-box" data-rl-box aria-label="Photo">
+    <button type="button" class="rl-x mono" data-rl-close>Close ✕</button>
+    <button type="button" class="rl-nav prev" data-rl-step="-1" aria-label="Previous photo">‹</button>
+    <figure>
+      <img data-rl-img alt="" />
+      <figcaption><span class="hand" data-rl-cap></span><span class="mono" data-rl-meta></span></figcaption>
+    </figure>
+    <button type="button" class="rl-nav next" data-rl-step="1" aria-label="Next photo">›</button>
+  </dialog>
+  <script type="application/json" data-rl-data set:html={JSON.stringify(shots)}></script>
+</div>
+
+<script>
+  const root = document.querySelector("[data-roll]");
+  if (root) {
+    const shots = JSON.parse(root.querySelector("[data-rl-data]")?.textContent || "[]");
+    const box = root.querySelector("[data-rl-box]");
+    const img = box.querySelector("[data-rl-img]"), cap = box.querySelector("[data-rl-cap]"), meta = box.querySelector("[data-rl-meta]");
+    let cur = 0;
+    const show = (i) => {
+      if (!shots.length) return;
+      cur = (i + shots.length) % shots.length;
+      const p = shots[cur];
+      img.src = p.src; img.alt = p.caption || "";
+      cap.textContent = p.caption || "";
+      meta.textContent = [p.where, p.when, `${cur + 1} / ${shots.length}`].filter(Boolean).join(" · ");
+    };
+    root.querySelectorAll(".fr[data-i]").forEach((b) => b.addEventListener("click", () => { show(+b.dataset.i); box.showModal(); }));
+    box.querySelectorAll("[data-rl-step]").forEach((b) => b.addEventListener("click", () => show(cur + +b.dataset.rlStep)));
+    box.querySelector("[data-rl-close]").addEventListener("click", () => box.close());
+    box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") e.stopPropagation();
+      else if (e.key === "ArrowRight") show(cur + 1);
+      else if (e.key === "ArrowLeft") show(cur - 1);
+    });
+    // Escape should close the photo, not the whole drawer behind it
+    box.addEventListener("cancel", (e) => { e.stopPropagation(); });
+  }
+</script>
+
+<style>
+  .roll { display: grid; gap: 1rem; }
+  .strips { display: grid; gap: 1.1rem; }
+  .strip {
+    position: relative; padding: 1.5rem 0.9rem; background: #1b1714; color: #e8a33a;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+  .strip:nth-child(odd) { transform: rotate(-0.6deg); }
+  .strip:nth-child(even) { transform: rotate(0.5deg); }
+  /* sprocket holes along both edges */
+  .strip::before, .strip::after {
+    content: ""; position: absolute; left: 0.5rem; right: 0.5rem; height: 0.55rem;
+    background: repeating-linear-gradient(90deg, transparent 0 0.45rem, var(--paper) 0.45rem 1.05rem, transparent 1.05rem 1.5rem);
+    border-radius: 2px;
+  }
+  .strip::before { top: 0.45rem; }
+  .strip::after { bottom: 0.45rem; }
+  .edge { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.35rem; font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.12em; white-space: pre; opacity: 0.9; }
+  .edge.lo { margin: 0.35rem 0 0; }
+  .frames { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.5rem; }
+  .fr { all: unset; box-sizing: border-box; position: relative; display: block; aspect-ratio: 3 / 2; background: #2a241f; cursor: pointer; overflow: visible; }
+  .fr img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.92) contrast(1.03); transition: filter 0.35s, transform 0.5s var(--ease-out); }
+  .fr:hover img, .fr:focus-visible img { filter: saturate(1.1) contrast(1.06); transform: scale(1.03); }
+  .fr:focus-visible { outline: 2px solid #e8a33a; outline-offset: 3px; }
+  .fr.blank { cursor: default; background: linear-gradient(135deg, #2a241f, #3a312a); }
+  .pick { position: absolute; inset: -14% -10%; width: 120%; height: 128%; pointer-events: none; overflow: visible; }
+  .pick path { fill: none; stroke: #e0412f; stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .hand { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 600; letter-spacing: 0; }
+  .lab { margin: 0; font-size: 1.5rem; color: var(--accent); transform: rotate(-1.5deg); }
+  @media (max-width: 560px) { .frames { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .rl-box { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0; background: rgba(12, 11, 10, 0.94); color: #f1f0ec; }
+  .rl-box[open] { display: grid; grid-template-columns: 4rem 1fr 4rem; align-items: center; }
+  .rl-box::backdrop { background: transparent; }
+  .rl-box figure { margin: 0; display: grid; gap: 0.8rem; justify-items: center; padding: 3.5rem 0 2rem; }
+  .rl-box img { max-width: 100%; max-height: calc(100vh - 10rem); object-fit: contain; background: #f6f2ea; padding: 0.7rem 0.7rem 0.7rem; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+  .rl-box figcaption { display: grid; gap: 0.3rem; justify-items: center; text-align: center; }
+  .rl-box figcaption .hand { font-size: 1.7rem; line-height: 1.1; }
+  .rl-box figcaption .mono { font-size: 0.66rem; text-transform: uppercase; color: #a7a59e; }
+  .rl-x { position: absolute; top: 1rem; right: 1rem; font-size: 0.7rem; text-transform: uppercase; color: #f1f0ec; background: none; border: 1px solid #ffffff40; border-radius: 999px; padding: 0.45rem 0.85rem; cursor: pointer; }
+  .rl-nav { justify-self: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 1px solid #ffffff40; background: none; color: #f1f0ec; font-size: 1.6rem; cursor: pointer; }
+  .rl-x:hover, .rl-nav:hover { background: #f1f0ec; color: #0c0b0a; }
+</style>
