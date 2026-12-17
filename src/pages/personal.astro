@@ -1,141 +1,332 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import MondayCounter from '../components/MondayCounter.astro';
 import MusicCards from '../components/MusicCards.astro';
 import Turntable from '../components/Turntable.astro';
 import Training from '../components/Training.astro';
 import Bookshelf from '../components/Bookshelf.astro';
+import NotesWall from '../components/NotesWall.astro';
 import { buildFood } from '../data/food.js';
+import { PHOTOS } from '../data/photos.js';
+import { COUNTRIES, HOME } from '../data/travel.js';
 
 const food = buildFood();
 const nyc = food.places.filter((p) => p.state === "ny" || p.state === "nj");
 const hoods = new Set(nyc.map((p) => p.area)).size;
 const nines = nyc.filter((p) => p.rating >= 9).length;
-
-const chapters = [
-  { id: "music", n: "01", name: "Music", sub: "Keys, strings and vinyl" },
-  { id: "training", n: "02", name: "Training", sub: "The split and the numbers" },
-  { id: "climbing", n: "03", name: "Climbing", sub: "Bouldering, V3–V4" },
-  { id: "reading", n: "04", name: "Reading", sub: "Five books that stuck" },
-  { id: "eating", n: "05", name: "Eating", sub: `${nyc.length} spots and counting` },
-];
+const pics = (k) => (PHOTOS[k] || []).filter((p) => p.src);
 const routeHolds = [[430,1060],[560,1040],[420,1300],[560,1290],[600,930],[450,1180],[470,880],[590,1120],[610,760],[430,1010],[470,690],[600,930],[580,560],[460,840],[520,470],[580,760],[545,380]];
 const decoys = Array.from({ length: 34 }, (_, i) => {
   const x = 340 + ((i * 97) % 320), y = 260 + ((i * 173) % 1180), r = 8 + ((i * 37) % 12), a = (i * 53) % 180;
   return { x, y, r, a };
 });
+
+// ── isometric room: x runs along the right wall, y along the left wall, z is up ──
+const S = 32, OX = 800, OY = 330, CX = S * 0.866, CY = S * 0.5;
+const P = (x, y, z = 0) => [OX + (x - y) * CX, OY + (x + y) * CY - z * S];
+const pts = (...ps) => ps.map((p) => P(...p).map((v) => v.toFixed(1)).join(",")).join(" ");
+const box = (x, y, z, w, d, h, m) => [
+  { p: pts([x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]), c: m + " l" },
+  { p: pts([x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]), c: m + " r" },
+  { p: pts([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]), c: m + " t" },
+];
+const flat = (x, y, w, d, z, c) => ({ p: pts([x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]), c });
+const onX = (x, y, z, d, h, c) => ({ p: pts([x, y, z], [x, y + d, z], [x, y + d, z + h], [x, y, z + h]), c });
+const onY = (y, x, z, w, h, c) => ({ p: pts([x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]), c });
+// draw flat 2D artwork onto a wall: plane x = k (left-wall side) or y = k (right-wall side), 100 local units = 1 room unit
+const mX = (k, y0, z0) => `matrix(${(CX / 100).toFixed(4)},${(-CY / 100).toFixed(4)},0,${(S / 100).toFixed(4)},${(OX + (k - y0) * CX).toFixed(2)},${(OY + (k + y0) * CY - z0 * S).toFixed(2)})`;
+const mY = (k, x0, z0) => `matrix(${(CX / 100).toFixed(4)},${(CY / 100).toFixed(4)},0,${(S / 100).toFixed(4)},${(OX + (x0 - k) * CX).toFixed(2)},${(OY + (x0 + k) * CY - z0 * S).toFixed(2)})`;
+const at = (x, y, z, s = 1) => { const [a, b] = P(x, y, z); return `translate(${a.toFixed(1)} ${b.toFixed(1)}) scale(${s})`; };
+const line = (a, b) => { const [x1, y1] = P(...a), [x2, y2] = P(...b); return { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1) }; };
+
+const shell = [
+  ...box(-0.3, -0.3, -0.6, 12.3, 12.3, 0.6, "slab"),
+  flat(0, 0, 12, 12, 0, "floor"),
+  onX(0, 0, 0, 12, 8, "wallL"), onY(0, 0, 0, 12, 8, "wallR"),
+  { p: pts([-0.3, -0.3, 8], [0, -0.3, 8], [0, 12, 8], [-0.3, 12, 8]), c: "cap" },
+  { p: pts([-0.3, -0.3, 8], [12, -0.3, 8], [12, 0, 8], [0, 0, 8]), c: "cap" },
+  { p: pts([-0.3, 12, 0], [0, 12, 0], [0, 12, 8], [-0.3, 12, 8]), c: "cap l" },
+  { p: pts([12, -0.3, 0], [12, 0, 0], [12, 0, 8], [12, -0.3, 8]), c: "cap r" },
+  onX(0.01, 0, 0, 12, 0.3, "base"), onY(0.01, 0, 0, 12, 0.3, "base"),
+];
+const planks = Array.from({ length: 11 }, (_, i) => line([0, i + 1, 0], [12, i + 1, 0]));
+const rug = [flat(3.2, 4.4, 4.6, 4.6, 0.02, "rug"), flat(3.6, 4.8, 3.8, 3.8, 0.03, "rug2")];
+const books = [["#6b7f8f", 1.15], ["#a8798a", 1.3], ["#8b8378", 1.05], ["#6d6480", 1.2], ["#c9a961", 1.25], ["#7d8f5f", 1.22]];
+const shelf = [
+  ...box(0, 0.3, 0, 1.3, 3.2, 6.0, "white"),
+  onX(1.3, 0.45, 0.2, 2.9, 5.6, "hole"),
+  ...[1.9, 3.8].map((z) => onX(1.31, 0.45, z, 2.9, 0.14, "white r")),
+];
+const bookFaces = books.map(([c, h], i) => ({ ...onX(1.32, 0.6 + i * 0.36, 4.0, 0.3, h, "bk"), fill: c, i }));
+const sleeves = ["#d4b06a", "#9aa88f", "#c08e6f", "#e8e2d6", "#8d94a8"].map((c, i) => ({ ...onX(1.33, 0.6 + i * 0.5, 2.1 + (i % 2) * 0.1, 0.45, 1.3, "sl"), fill: c, i }));
+const crate = onX(1.34, 0.55, 2.0, 2.7, 0.7, "dark l");
+const notebooks = [0, 1, 2].map((i) => onX(1.33, 0.7 + (i % 2) * 0.1, 0.25 + i * 0.22, 1.6, 0.2, i % 2 ? "white l" : "white t"));
+const keyboard = [...box(2.2, 0.5, 2.3, 3.4, 1.0, 0.28, "dark"), flat(2.3, 0.62, 3.2, 0.5, 2.585, "keys")];
+const keyLines = Array.from({ length: 15 }, (_, i) => line([2.3 + (i + 1) * 0.2, 0.62, 2.585], [2.3 + (i + 1) * 0.2, 1.12, 2.585]));
+const stand = [line([2.8, 0.85, 0], [4.9, 0.85, 2.3]), line([4.9, 0.85, 0], [2.8, 0.85, 2.3]), line([2.8, 1.2, 0], [4.9, 1.2, 2.3]), line([4.9, 1.2, 0], [2.8, 1.2, 2.3]), line([2.8, 0.85, 0], [2.8, 1.25, 0]), line([4.9, 0.85, 0], [4.9, 1.25, 0])];
+const bed = [
+  ...box(6.4, 0, 0, 4.2, 0.35, 2.6, "wood"),
+  ...box(6.4, 0.35, 0, 4.2, 5.65, 1.0, "wood"),
+  ...box(6.5, 0.4, 1.0, 4.0, 5.5, 0.55, "white"),
+  ...box(6.9, 0.55, 1.55, 1.5, 1.0, 0.35, "white"),
+  ...box(8.7, 0.55, 1.55, 1.5, 1.0, 0.35, "white"),
+  ...box(6.45, 2.3, 1.0, 4.1, 3.75, 0.62, "accent"),
+  flat(6.45, 2.3, 4.1, 0.45, 1.625, "fold"),
+];
+const plant = box(0.25, 3.8, 0, 0.7, 0.7, 0.75, "accent");
+// a little climbing wall on the right wall: plywood, t-nuts and proper jugs
+const climbPanel = box(2.3, 0, 3.0, 3.7, 0.12, 4.6, "ply");
+const JUGS = [
+  [40, 330, "#e9c33f", 1.1], [175, 360, "#e27a8f", 0.95], [290, 300, "#4d8fc7", 1.05], [95, 230, "#2f5d46", 1.2],
+  [235, 195, "#8b6fc4", 0.9], [60, 120, "#e88a3c", 1.0], [190, 90, "#3aa39a", 1.15], [300, 40, "#f2efe8", 0.95], [120, 20, "#e9c33f", 0.85],
+];
+const desk = [
+  ...[[0.1, 7.1], [2.0, 7.1]].flatMap(([x, y]) => box(x, y, 0, 0.18, 0.18, 2.4, "dark")),
+  ...box(1.5, 7.2, 1.55, 0.7, 1.6, 0.85, "wood"),
+  ...[[0.1, 11.1], [2.0, 11.1]].flatMap(([x, y]) => box(x, y, 0, 0.18, 0.18, 2.4, "dark")),
+  ...box(0, 7.0, 2.4, 2.4, 4.4, 0.22, "wood"),
+];
+const laptop = [...box(0.65, 8.1, 2.62, 1.2, 1.8, 0.08, "dark"), { p: pts([0.65, 8.1, 2.7], [0.65, 9.9, 2.7], [0.4, 9.9, 3.95], [0.4, 8.1, 3.95]), c: "dark r" }];
+const chair = [
+  ...[[2.8, 8.9], [3.9, 8.9], [2.8, 10.0], [3.9, 10.0]].flatMap(([x, y]) => box(x, y, 0, 0.14, 0.14, 1.5, "dark")),
+  ...box(2.7, 8.8, 1.5, 1.4, 1.4, 0.2, "dark"),
+  ...box(3.95, 8.8, 1.7, 0.18, 1.4, 1.7, "dark"),
+];
+const mat = box(7.0, 7.4, 0, 4.4, 3.8, 0.1, "sage");
+const bar = line([9.2, 7.9, 0.75], [9.2, 10.9, 0.75]);
+// pins for the travel map on the wall (same Miller projection as the Travel page)
+const ym = (lat) => 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * (lat * Math.PI) / 180));
+const mxy = ([lat, lng]) => [((lng + 170) * 1000) / 360, ((ym(80) - ym(Math.max(-85, Math.min(85, lat)))) * 1000) / (2 * Math.PI)];
+const wallPins = COUNTRIES.flatMap((c) => c.places.map((p) => mxy(p[1])));
+const homePin = mxy(HOME.ll);
 ---
 
-<Layout title="Personal — Tay Yong" description="Off duty: music, training, climbing, reading and eating.">
+<Layout title="Personal — Tay Yong" description="Off duty: my room in Astoria. Music, training, climbing, reading, eating and travel.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" />
+
   <section class="p-hero wrap" id="top">
     <div class="meta mono">
-      <p class="reveal" data-now><span data-decode data-now>Personal</span><br /><span class="muted">Off duty, on purpose</span></p>
-      <p class="reveal" data-now style="--d:80ms"><span>Chapters</span><br /><span class="muted">Five of them</span></p>
-      <p class="reveal" data-now style="--d:160ms"><span>Based in</span><br /><span class="muted">New York City</span></p>
+      <p class="reveal" data-now><span data-decode data-now>Personal</span><br /><span class="muted">Off duty</span></p>
+      <p class="reveal" data-now style="--d:80ms"><span>Where</span><br /><span class="muted">My room, Astoria</span></p>
+      <p class="reveal" data-now style="--d:160ms"><span>Outside</span><br /><span class="muted" data-sky-label>—</span></p>
       <p class="reveal" data-now style="--d:240ms"><span>Local time</span><br /><span class="muted" data-clock="">00:00:00</span></p>
     </div>
-    <div class="p-grid">
-      <div class="p-left">
-        <div class="fitbox"><h1 class="display p-title" data-fit="1" data-split="chars" data-now aria-label="Off duty"><span>Off</span><span>Duty</span></h1></div>
-        <MondayCounter />
-      </div>
-      <ol class="chap-index">
-        {chapters.map((c, i) => (
-          <li class="reveal" data-now style={"--d:" + (400 + i * 70) + "ms"}>
-            <a href={"#" + c.id} data-no-wipe>
-              <span class="mono">{c.n}</span>
-              <span class="ci-name">{c.name}</span>
-              <span class="mono ci-sub">{c.sub}</span>
-              <span class="ci-arrow" aria-hidden="true">↓</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <div class="fitbox"><h1 class="display p-title" data-fit="0.998" data-split="chars" data-now aria-label="Off duty"><span>Off</span><span>Duty</span></h1></div>
   </section>
 
-  <!-- 01 music -->
-  <section class="ch wrap" id="music">
-    <header class="ch-head">
-      <p class="mono">(01)</p>
-      <h2 class="display ch-title" data-split="chars">Music</h2>
-      <p class="ch-cap ital reveal">“Life is a lot like jazz. It's better when you improvise.” <span class="mono">— George Gershwin</span></p>
-    </header>
-    <div class="ch-grid">
-      <figure class="ch-art" data-scene="music"><svg class="sc-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <g class="staff">{[200, 222, 244, 266, 288].map((y) => <line x1="0" y1={y} x2="1000" y2={y} pathLength="1000" />)}</g>
-        <g class="notes"></g>
-        <g class="viola" transform="translate(900 80) rotate(-60 100 230)">
-          <ellipse cx="62" cy="402" rx="26" ry="11" class="v-ink" />
-          <path class="v-body" d="M100 120 C140 118 172 140 172 175 C172 205 150 215 142 235 C136 250 140 262 150 272 C170 290 184 315 184 345 C184 395 145 422 100 422 C55 422 16 395 16 345 C16 315 30 290 50 272 C60 262 64 250 58 235 C50 215 28 205 28 175 C28 140 60 118 100 120 Z" />
-          <path class="v-purf" transform="translate(7 19) scale(0.93)" d="M100 120 C140 118 172 140 172 175 C172 205 150 215 142 235 C136 250 140 262 150 272 C170 290 184 315 184 345 C184 395 145 422 100 422 C55 422 16 395 16 345 C16 315 30 290 50 272 C60 262 64 250 58 235 C50 215 28 205 28 175 C28 140 60 118 100 120 Z" />
-          <path class="v-f" d="M70 280 C60 292 80 306 70 320" /><circle cx="70" cy="280" r="3" class="v-ink" /><circle cx="70" cy="320" r="3" class="v-ink" />
-          <path class="v-f" d="M130 280 C140 292 120 306 130 320" /><circle cx="130" cy="280" r="3" class="v-ink" /><circle cx="130" cy="320" r="3" class="v-ink" />
-          <circle cx="70" cy="300" r="10" class="fring" /><circle cx="130" cy="300" r="10" class="fring" />
-          <path class="v-ink" d="M88 34 L112 34 L115 300 L85 300 Z" />
-          <rect x="91" y="-6" width="18" height="44" rx="4" class="v-body" />
-          <circle cx="100" cy="-16" r="13" class="v-body" /><path class="v-f" d="M100 -16 m-6 0 a6 6 0 1 1 6 6" />
-          <line x1="80" y1="6" x2="91" y2="6" class="v-peg" /><line x1="109" y1="12" x2="120" y2="12" class="v-peg" /><line x1="80" y1="22" x2="91" y2="22" class="v-peg" /><line x1="109" y1="28" x2="120" y2="28" class="v-peg" />
-          <path class="v-ink" d="M90 352 L110 352 L106 404 L94 404 Z" />
-          {[95, 98.5, 101.5, 105].map((x) => <path class="vstr" data-x={x} d={"M" + x + " 40 L" + x + " 382"} />)}
-          <path class="v-bridge" d="M76 326 L124 326 L120 336 L80 336 Z" />
-          <g class="vbow">
-            <path class="bow-stick" d="M-190 300 Q100 292 390 300" />
-            <line class="bow-hair" x1="-176" y1="309" x2="384" y2="309" />
-            <rect x="-196" y="294" width="34" height="20" rx="3" class="v-ink" />
-            <path class="v-ink" d="M384 296 L398 300 L384 312 Z" />
+  <section class="room-wrap" aria-label="My room">
+    <div class="room-scroll">
+      <svg class="room t-day" viewBox="440 40 720 700" data-room role="img" aria-label="An isometric drawing of my room: bookshelf, keyboard, viola, bed under a window, a world map, a desk with a laptop, and a gym mat with a barbell">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sk1" /><stop offset="1" class="sk2" /></linearGradient>
+        </defs>
+        <ellipse cx="800" cy="736" rx="360" ry="26" class="drop" />
+        <g class="cam" data-cam>
+          {shell.map((f) => <polygon points={f.p} class={f.c} />)}
+          {planks.map((l) => <line {...l} class="plank" />)}
+          {rug.map((f) => <polygon points={f.p} class={f.c} />)}
+
+          <!-- window over the bed (right wall) -->
+          <g class="obj" data-act="sky" data-k="window" data-tag="The view — click to change the sky" tabindex="0" role="button" aria-label="Window: change the time of day">
+            <g class="wig">
+              <polygon points={onY(0.02, 6.5, 3.1, 4.0, 3.4, "").p} class="frame" />
+              <g transform={mY(0.03, 6.7, 6.3)}>
+                <rect x="0" y="0" width="360" height="300" fill="url(#sky)" />
+                <circle class="sun" cx="270" cy="70" r="26" />
+                <g class="stars">{[[20, 20], [70, 45], [120, 15], [180, 40], [240, 20], [300, 55], [50, 80], [330, 90]].map(([x, y]) => <circle cx={x} cy={y} r="2" />)}</g>
+                <g class="clouds"><path d="M30 70 q10 -16 28 -8 q14 -14 30 2 q18 0 16 14 h-80 q-6 -6 6 -8 z" /><path d="M190 110 q8 -12 22 -6 q12 -12 24 2 q14 0 12 10 h-62 q-4 -4 4 -6 z" /></g>
+                <g class="city">
+                  <rect x="5" y="170" width="40" height="130" /><rect x="50" y="140" width="30" height="160" /><rect x="85" y="190" width="45" height="110" />
+                  <rect x="135" y="102" width="24" height="198" /><polygon points="138,102 147,48 156,102" /><rect x="145" y="30" width="3" height="20" />
+                  <rect x="164" y="160" width="38" height="140" /><rect x="206" y="122" width="28" height="178" /><polygon points="206,122 220,76 234,122" />
+                  <rect x="239" y="182" width="50" height="118" /><rect x="294" y="200" width="64" height="100" />
+                </g>
+                <g class="lit">{[[12, 185], [26, 210], [60, 160], [68, 200], [96, 205], [142, 130], [150, 170], [172, 180], [188, 215], [214, 150], [220, 190], [250, 200], [270, 230], [305, 215], [330, 240]].map(([x, y]) => <rect x={x} y={y} width="7" height="9" />)}</g>
+                <line x1="180" y1="0" x2="180" y2="300" class="mull" /><line x1="0" y1="150" x2="360" y2="150" class="mull" />
+              </g>
+              {box(6.3, 0, 3.0, 4.4, 0.4, 0.14, "white").map((f) => <polygon points={f.p} class={f.c} />)}
+            </g>
+          </g>
+
+          <!-- clock (right wall) -->
+          <g class="tagonly" data-tag="New York time">
+            <g transform={mY(0.02, 0.9, 7.0)}>
+              <circle cx="60" cy="60" r="56" class="clock-f" />
+              {Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return <line x1={60 + Math.sin(a) * 44} y1={60 - Math.cos(a) * 44} x2={60 + Math.sin(a) * 52} y2={60 - Math.cos(a) * 52} class="tick" />; })}
+              <line x1="60" y1="60" x2="60" y2="30" class="hand-h" data-hh />
+              <line x1="60" y1="60" x2="60" y2="16" class="hand-m" data-mm />
+              <line x1="60" y1="66" x2="60" y2="12" class="hand-s" data-ss />
+              <circle cx="60" cy="60" r="5" class="ink-f" />
+            </g>
+          </g>
+
+          <!-- climbing wall with jugs (right wall) -->
+          <g class="obj" data-open="climbing" data-k="climb" data-tag="Climbing wall — climbing" tabindex="0" role="button" aria-label="Climbing wall: open climbing">
+            <g class="wig">
+              {climbPanel.map((f) => <polygon points={f.p} class={f.c} />)}
+              <g transform={mY(0.125, 2.3, 7.6)}>
+                {Array.from({ length: 6 }, (_, r) => Array.from({ length: 5 }, (_, c) => <circle cx={30 + c * 77} cy={30 + r * 80} r="3" class="tnut" />))}
+                {JUGS.map(([x, y, col, k], i) => (
+                  <g class="jug" transform={`translate(${x} ${y}) scale(${k})`} style={"--n:" + i}>
+                    <path d="M4 30 C0 12 14 0 34 0 C54 0 68 12 64 30 C61 44 48 50 34 50 C20 50 7 44 4 30 Z" style={"fill:" + col} class="jug-b" />
+                    <path d="M14 30 C16 40 52 40 54 30 C50 24 18 24 14 30 Z" class="jug-in" />
+                    <path d="M14 12 C22 5 46 5 54 12" class="jug-hi" />
+                    <circle cx="34" cy="13" r="4.5" class="jug-bolt" />
+                  </g>
+                ))}
+              </g>
+            </g>
+          </g>
+
+          <!-- travel map (left wall) -->
+          <g class="obj" data-go="/travel" data-k="map" data-tag="Every country I've been to — open the map" tabindex="0" role="button" aria-label="World map: open travel">
+            <g class="wig">
+              <polygon points={onX(0.02, 3.8, 3.1, 5.6, 3.1, "").p} class="frame" />
+              <g transform={mX(0.03, 9.2, 6.0)}>
+                <rect x="0" y="0" width="500" height="270" class="map-bg" />
+                <g transform="scale(0.5) translate(0 40)">
+                  <path class="map-dots" data-map-dots d="" />
+                  {wallPins.map(([x, y], i) => <circle cx={x} cy={y} r="7" class="map-pin" style={"--i:" + (i % 9)} />)}
+                  <circle cx={homePin[0]} cy={homePin[1]} r="12" class="map-home" />
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- the notes wall (left wall, above the desk): real notes from visitors -->
+          <g class="obj" data-open="wall" data-k="wall" data-tag="The wall — leave me a note" tabindex="0" role="button" aria-label="Notes wall: leave a note">
+            <g class="wig">
+              <g transform={mX(0.03, 11.85, 7.45)} data-wall-notes>
+                {[[0, 0, "yellow", -4], [104, 6, "pink", 3], [8, 92, "green", 2], [108, 100, "blue", -3], [2, 184, "yellow", 4], [106, 192, "green", -2]].map(([x, y, c, r], i) => (
+                  <g class={"wn " + c} transform={`translate(${x} ${y}) rotate(${r} 42 40)`} style={"--n:" + i}>
+                    <rect x="0" y="0" width="84" height="80" class="wn-p" />
+                    <path d="M12 30 q8 -6 16 0 t16 0 t16 0 M12 46 q8 -6 16 0 t16 0 M12 62 q8 -6 16 0 t16 0 t12 0" class="wn-s" />
+                    <circle cx="42" cy="6" r="5" class="wn-pin" />
+                  </g>
+                ))}
+                <g class="wn-badge" transform="translate(196 -6)"><circle r="17" /><text y="5" data-wall-count>+</text></g>
+              </g>
+            </g>
+          </g>
+
+          <!-- bookshelf (left wall) -->
+          {shelf.map((f) => <polygon points={f.p} class={f.c} />)}
+          <g class="obj" data-open="reading" data-k="books" data-tag="My books — reading" tabindex="0" role="button" aria-label="Bookshelf: open reading">
+            <g class="wig">{bookFaces.map((f) => <polygon points={f.p} class="bk" style={`fill:${f.fill};--n:${f.i}`} />)}</g>
+          </g>
+          <g class="obj" data-open="vinyl" data-k="vinyl" data-tag="Records — put one on" tabindex="0" role="button" aria-label="Records: open the vinyl">
+            <g class="wig">{sleeves.map((f) => <polygon points={f.p} class="sl" style={`fill:${f.fill};--n:${f.i}`} />)}<polygon points={crate.p} class={crate.c} /></g>
+          </g>
+          {notebooks.map((f) => <polygon points={f.p} class={f.c} />)}
+
+          <!-- keyboard + viola -->
+          <g class="obj" data-open="music" data-k="keys" data-tag="Keys — music" tabindex="0" role="button" aria-label="Keyboard: open music">
+            <g class="wig">
+              {stand.map((l) => <line {...l} class="leg" />)}
+              {keyboard.map((f) => <polygon points={f.p} class={f.c} />)}
+              {keyLines.map((l) => <line {...l} class="key-l" />)}
+            </g>
+          </g>
+          <g class="obj" data-open="music" data-k="viola" data-tag="My viola — music" tabindex="0" role="button" aria-label="Viola: open music">
+            <g class="wig" transform={at(5.95, 2.6, 0, 0.42)}>
+              <path d="M0 -205 L-42 0 M0 -205 L44 -6 M0 -205 L4 14" class="leg thick" />
+              <g transform="translate(-465 -830)">
+                <path d="M465 438 C492 438 508 452 508 474 C508 492 494 498 490 510 C487 520 490 528 497 534 C510 546 518 562 518 582 C518 614 494 636 465 636 C436 636 412 614 412 582 C412 562 420 546 433 534 C440 528 443 520 440 510 C436 498 422 492 422 474 C422 452 438 438 465 438 Z" class="viola-b" />
+                <rect x="458" y="330" width="14" height="150" rx="3" class="ink-f" />
+                <circle cx="465" cy="322" r="11" class="viola-b" />
+                <path d="M448 560 q-8 10 0 22 M482 560 q8 10 0 22" class="ol" />
+                <path d="M461 340 V600 M465 340 V600 M469 340 V600" class="str" />
+                <g class="v-bow"><line x1="536" y1="400" x2="566" y2="830" class="ol thick" /><line x1="542" y1="410" x2="572" y2="826" class="bowhair" /></g>
+              </g>
+            </g>
+          </g>
+
+          <!-- bed (just for show) -->
+          <g class="obj" data-act="bed" data-k="bed" data-tag="Bed" tabindex="0" role="button" aria-label="Bed">
+            <g class="wig">{bed.map((f) => <polygon points={f.p} class={f.c} />)}
+              <g class="zzz" transform={at(8.6, 1.0, 2.4)}><text x="0" y="0">z</text><text x="16" y="-18">z</text><text x="34" y="-40">z</text></g>
+            </g>
+          </g>
+
+          <!-- plant -->
+          <g class="plant">{plant.map((f) => <polygon points={f.p} class={f.c} />)}<g transform={at(0.6, 4.15, 0.75, 0.9)}><path d="M0 0 C-14 -30 -26 -36 -38 -38 M0 0 C6 -30 18 -40 32 -44 M0 0 C-2 -24 -4 -40 0 -58 M0 0 C12 -18 24 -22 36 -20" class="leaf" /></g></g>
+
+          <!-- desk: work -->
+          {desk.map((f) => <polygon points={f.p} class={f.c} />)}
+          <g class="obj" data-open="work" data-k="laptop" data-tag="Laptop — where I work" tabindex="0" role="button" aria-label="Laptop: open work">
+            <g class="wig">{laptop.map((f) => <polygon points={f.p} class={f.c} />)}
+              <g transform={mX(0.5, 9.85, 3.9)}>
+                <rect x="6" y="6" width="168" height="108" rx="4" class="screen" />
+                <text x="18" y="38" class="scr-logo">ONDO</text>
+                <rect x="18" y="52" width="90" height="12" rx="6" class="bub" /><rect x="70" y="72" width="92" height="12" rx="6" class="bub a" /><rect x="18" y="92" width="60" height="12" rx="6" class="bub nb" />
+              </g>
+            </g>
+          </g>
+          <g class="obj" data-act="lamp" data-k="lamp" data-tag="Lamp — lights on / off" tabindex="0" role="button" aria-label="Lamp: toggle lights">
+            <g class="wig" transform={at(0.45, 10.95, 2.62, 0.55) + " scale(-1 1)"}>
+              <path class="cone" d="M-78 -116 L-140 4 H20 L-20 -116 Z" />
+              <ellipse cx="0" cy="0" rx="26" ry="7" class="ink-f" />
+              <path d="M0 -4 L-10 -86" class="ol thick" />
+              <g class="lamp-head"><path d="M-10 -86 L-46 -118" class="ol thick" /><path d="M-78 -116 L-66 -146 H-28 L-16 -116 Z" class="accent-f ol" /></g>
+            </g>
+          </g>
+          <g class="obj" data-open="food" data-k="noodles" data-tag="Noodles — food" tabindex="0" role="button" aria-label="Bowl of noodles: open food">
+            <g class="wig" transform={at(1.5, 7.7, 2.62, 0.55)}>
+              <path class="steam-p" d="M-20 -60 c-10 -16 10 -24 0 -40 c-10 -16 10 -24 0 -40" /><path class="steam-p" d="M0 -64 c-10 -16 10 -24 0 -40 c-10 -16 10 -24 0 -40" /><path class="steam-p" d="M20 -60 c-10 -16 10 -24 0 -40 c-10 -16 10 -24 0 -40" />
+              <path d="M-48 -48 H48 C48 -16 28 0 0 0 C-28 0 -48 -16 -48 -48 Z" class="ink-f" />
+              <path d="M-42 -34 C-22 -26 22 -26 42 -34" class="band" />
+              <ellipse cx="0" cy="-48" rx="48" ry="8" class="broth ol" />
+              <line x1="8" y1="-50" x2="66" y2="-116" class="ol thick" /><line x1="16" y1="-48" x2="78" y2="-108" class="ol thick" />
+            </g>
+          </g>
+          {chair.map((f) => <polygon points={f.p} class={f.c} />)}
+
+          <!-- gym corner -->
+          {mat.map((f) => <polygon points={f.p} class={f.c} />)}
+          <g class="obj" data-open="training" data-k="barbell" data-tag="Barbell — training" tabindex="0" role="button" aria-label="Barbell: open training">
+            <g class="wig lifter">
+              <g transform={mY(8.35, 8.5, 1.45)}><circle cx="70" cy="70" r="70" class="plate" /><circle cx="70" cy="70" r="44" class="plate-a" /></g>
+              <line {...bar} class="bar" />
+              <g transform={mY(10.45, 8.5, 1.45)}><circle cx="70" cy="70" r="70" class="plate" /><circle cx="70" cy="70" r="44" class="plate-a" /></g>
+            </g>
           </g>
         </g>
-      </svg></figure>
-      <div class="ch-side"><MusicCards /></div>
+      </svg>
     </div>
-    <div class="sub-head"><p class="mono">The vinyl</p></div>
-    <Turntable />
+    <div class="room-tag mono" data-room-tag hidden></div>
   </section>
 
-  <!-- 02 training -->
-  <section class="ch wrap" id="training">
-    <header class="ch-head">
-      <p class="mono">(02)</p>
-      <h2 class="display ch-title" data-split="chars">Training</h2>
-      <p class="ch-cap reveal">Five days a week, plus climbing and running.</p>
-    </header>
-    <div class="ch-grid">
-      <figure class="ch-art" data-scene="training"><span class="mono sc-rep">Rep 00 / 03</span><svg class="sc-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <line x1="40" y1="520" x2="960" y2="520" class="floor" />
-        {Array.from({ length: 24 }, (_, i) => <line x1={60 + i * 38} y1="520" x2={48 + i * 38} y2="540" class="floor-t" />)}
-        <g class="bb-shadow" transform="translate(500 520)"><ellipse rx="300" ry="9" /></g>
-        <g class="bb-hands">
-          <rect x="372" y="-18" width="36" height="36" rx="10" class="v-ink" /><rect x="592" y="-18" width="36" height="36" rx="10" class="v-ink" />
-        </g>
-        <path class="bb-bar" d="M170 450 Q500 450 830 450" />
-        <g class="bb-l">
-          <rect x="176" y="-56" width="16" height="112" rx="4" class="pl-o" />
-          <rect x="194" y="-100" width="30" height="200" rx="5" class="v-ink" />
-          <rect x="226" y="-76" width="18" height="152" rx="4" class="pl-a" />
-          <rect x="246" y="-16" width="10" height="32" rx="2" class="pl-c" />
-        </g>
-        <g class="bb-r">
-          <rect x="808" y="-56" width="16" height="112" rx="4" class="pl-o" />
-          <rect x="776" y="-100" width="30" height="200" rx="5" class="v-ink" />
-          <rect x="756" y="-76" width="18" height="152" rx="4" class="pl-a" />
-          <rect x="744" y="-16" width="10" height="32" rx="2" class="pl-c" />
-        </g>
-        <g class="dust"></g>
-      </svg></figure>
-      <div class="ch-side"><Training /></div>
-    </div>
-  </section>
+  <nav class="wrap room-list mono" aria-label="Things in the room">
+    {[["music", "Music"], ["vinyl", "Records"], ["training", "Training"], ["climbing", "Climbing"], ["reading", "Reading"], ["food", "Eating"], ["work", "Work"]].map(([id, t]) => <button type="button" data-open={id}>{t}</button>)}
+    <a href="/travel" data-wipe="Travel">Travel →</a>
+    <button type="button" data-open="wall">Leave a note</button>
+  </nav>
 
-  <!-- 03 climbing -->
-  <section class="ch wrap" id="climbing">
-    <header class="ch-head">
-      <p class="mono">(03)</p>
-      <h2 class="display ch-title" data-split="chars">Climbing</h2>
-      <p class="ch-cap ital reveal">“Without a rope there is no fear, because to fall is unthinkable.”</p>
-    </header>
-    <div class="ch-grid">
-      <figure class="ch-art tall" data-scene="climbing"><svg class="sc-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <!-- what opens when you click something -->
+  <div class="drawer" data-drawer hidden>
+    <div class="scrim" data-close></div>
+    <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <header class="sheet-head">
+        <p class="mono muted" data-sheet-kicker></p>
+        <h2 class="display sheet-title" id="sheet-title" data-sheet-title></h2>
+        <button type="button" class="sheet-x mono" data-close>Close ✕</button>
+      </header>
+      <div class="sheet-body" data-sheet-body>
+        <section class="pn" data-panel="music" hidden>
+          {pics("music").map((p) => <figure class="pol"><img src={p.src} alt={p.caption} loading="lazy" /><figcaption class="hand">{p.caption}</figcaption></figure>)}
+          <p class="hand pn-note">keys, violin, viola. these days it's mostly viola covers, the “what if this song had a viola part” kind. and a band.</p>
+          <MusicCards />
+          <button type="button" class="pn-link mono" data-open-panel="vinyl">Or put on a record →</button>
+        </section>
+        <section class="pn" data-panel="vinyl" hidden>
+          <Turntable />
+        </section>
+        <section class="pn" data-panel="training" hidden>
+          {pics("training").map((p) => <figure class="pol"><img src={p.src} alt={p.caption} loading="lazy" /><figcaption class="hand">{p.caption}</figcaption></figure>)}
+          <Training />
+        </section>
+        <section class="pn" data-panel="climbing" hidden>
+          {pics("climbing").map((p) => <figure class="pol"><img src={p.src} alt={p.caption} loading="lazy" /><figcaption class="hand">{p.caption}</figcaption></figure>)}
+          <figure class="ch-art tall" data-scene="climbing"><svg class="sc-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <g class="wall-g" transform="translate(0 -700)">
           <path class="wall-panel" d="M300 160 L700 160 L700 1460 L300 1460 Z" />
           <path class="wall-vol" d="M300 620 L420 560 L520 640 L300 760 Z" /><path class="wall-vol" d="M700 980 L590 1040 L700 1120 Z" />
@@ -151,35 +342,18 @@ const decoys = Array.from({ length: 34 }, (_, i) => {
         </g>
         
       </svg></figure>
-      <div class="ch-side">
-        <dl class="facts">
-          <div><dt class="mono">Grade</dt><dd>V3–V4</dd></div>
-          <div><dt class="mono">Style</dt><dd>Bouldering</dd></div>
-          <div><dt class="mono">Where</dt><dd>New York City gyms</dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 reading -->
-  <section class="ch wrap" id="reading">
-    <header class="ch-head">
-      <p class="mono">(04)</p>
-      <h2 class="display ch-title" data-split="chars">Reading</h2>
-      <p class="ch-cap ital reveal">“A reader lives a thousand lives before he dies.” <span class="mono">— George R. R. Martin</span></p>
-    </header>
-    <Bookshelf />
-  </section>
-
-  <!-- 05 eating -->
-  <section class="ch wrap" id="eating">
-    <header class="ch-head">
-      <p class="mono">(05)</p>
-      <h2 class="display ch-title" data-split="chars">Eating</h2>
-      <p class="ch-cap reveal">Every spot I've tried, scored out of ten.</p>
-    </header>
-    <div class="ch-grid">
-      <figure class="ch-art" data-scene="eating"><svg class="sc-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <dl class="facts">
+            <div><dt class="mono">Grade</dt><dd>V3–V4</dd></div>
+            <div><dt class="mono">Style</dt><dd>Bouldering</dd></div>
+          </dl>
+        </section>
+        <section class="pn" data-panel="reading" hidden>
+          {pics("reading").map((p) => <figure class="pol"><img src={p.src} alt={p.caption} loading="lazy" /><figcaption class="hand">{p.caption}</figcaption></figure>)}
+          <Bookshelf />
+        </section>
+        <section class="pn" data-panel="food" hidden>
+          {pics("food").map((p) => <figure class="pol"><img src={p.src} alt={p.caption} loading="lazy" /><figcaption class="hand">{p.caption}</figcaption></figure>)}
+          <figure class="ch-art" data-scene="eating"><svg class="sc-art" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <path class="steam" d="M455 300 C435 260 475 230 455 190 C435 150 475 120 455 80" pathLength="260" />
         <path class="steam" d="M505 296 C485 256 525 226 505 186 C485 146 525 116 505 76" pathLength="260" />
         <path class="steam" d="M555 300 C535 260 575 230 555 190 C535 150 575 120 555 80" pathLength="260" />
@@ -199,23 +373,162 @@ const decoys = Array.from({ length: 34 }, (_, i) => {
           <line x1="546" y1="330" x2="760" y2="-40" class="stick" /><line x1="566" y1="330" x2="806" y2="-20" class="stick" />
         </g>
       </svg></figure>
-      <div class="ch-side">
-        <a class="eat" href="/food" data-wipe="Food" data-cursor="Open map">
-          <span class="mono">The food atlas</span>
-          <span class="eat-stats">
-            <span><b data-count={nyc.length}>0</b><span class="mono">spots in NYC &amp; NJ</span></span>
-            <span><b data-count={hoods}>0</b><span class="mono">neighbourhoods</span></span>
-            <span><b data-count={nines}>0</b><span class="mono">rated 9</span></span>
-          </span>
-          <span class="eat-cta"><span class="h-m">Open the map</span><span class="eat-arrow">→</span></span>
-        </a>
+          <a class="eat" href="/food" data-wipe="Food" data-cursor="Open map">
+            <span class="mono">The food atlas</span>
+            <span class="eat-stats">
+              <span><b>{nyc.length}</b><span class="mono">spots in NYC &amp; NJ</span></span>
+              <span><b>{hoods}</b><span class="mono">neighbourhoods</span></span>
+              <span><b>{nines}</b><span class="mono">rated 9</span></span>
+            </span>
+            <span class="eat-cta"><span class="h-m">Open the map</span><span class="eat-arrow">→</span></span>
+          </a>
+        </section>
+        <section class="pn" data-panel="wall" hidden>
+          <NotesWall />
+        </section>
+        <section class="pn" data-panel="work" hidden>
+          <p class="hand pn-note">weekdays I'm at ONDO in New York: bots that run the boring stuff, AI agents for customer support, SEO, the website and a lot of data. KAYA lives on this laptop too.</p>
+          <ul class="work-links">
+            <li><a href="/#work" data-wipe="Index"><span class="mono">01</span>Where I've worked<span>→</span></a></li>
+            <li><a href="/#projects" data-wipe="Index"><span class="mono">02</span>Things I've built<span>→</span></a></li>
+            <li><a href="/music" data-wipe="Music"><span class="mono">03</span>Music performances<span>→</span></a></li>
+            <li><a href="mailto:hello@tayyong.com"><span class="mono">04</span>hello@tayyong.com<span>→</span></a></li>
+          </ul>
+        </section>
       </div>
-    </div>
-  </section>
+    </aside>
+  </div>
+
 </Layout>
 
 <script>
   import "../scripts/scenes.js";
+
+  const room = document.querySelector("[data-room]");
+  const drawer = document.querySelector("[data-drawer]");
+  const tag = document.querySelector("[data-room-tag]");
+  const wrap = room.closest(".room-wrap");
+  const META = {
+    music: ["Music", "Viola, keys and a band"], vinyl: ["Vinyl", "Pick one. It plays."], training: ["Training", "Five days a week"],
+    climbing: ["Climbing", "Bouldering, V3–V4"], reading: ["Reading", "The good shelf"],
+    food: ["Eating", "Spots I've tried, scored out of ten"], work: ["Work", "Where I am on weekdays"],
+    wall: ["Wall", "Leave me a note. I read every one."],
+  };
+
+  // sky follows New York time; the window cycles it
+  const SKIES = ["t-day", "t-sunset", "t-night"];
+  const nyH = +new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }).format(new Date()) % 24;
+  let sky = nyH >= 7 && nyH < 16 ? 0 : nyH >= 16 && nyH < 18 ? 1 : 2;
+  const label = document.querySelector("[data-sky-label]");
+  const setSky = () => { SKIES.forEach((c, i) => room.classList.toggle(c, i === sky)); if (label) label.textContent = ["Daylight over Manhattan", "Golden hour", "City lights"][sky]; };
+  setSky();
+
+  // clock
+  const hh = room.querySelector("[data-hh]"), mm = room.querySelector("[data-mm]"), ss = room.querySelector("[data-ss]");
+  const tick = () => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", second: "numeric", hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const h = +p.hour % 12, m = +p.minute, s = +p.second;
+    hh.setAttribute("transform", `rotate(${h * 30 + m * 0.5} 60 60)`);
+    mm.setAttribute("transform", `rotate(${m * 6 + s * 0.1} 60 60)`);
+    ss.setAttribute("transform", `rotate(${s * 6} 60 60)`);
+  };
+  tick(); setInterval(tick, 1000);
+
+  // the world map on the wall gets the same dotted land as the Travel page
+  fetch("/food/land.json").then((r) => r.json()).then((land) => {
+    const path = new Path2D(land.d), ctx = document.createElement("canvas").getContext("2d");
+    let d = "";
+    for (let row = 0, y = 5; y < land.h; y += 10 * 0.866, row++) for (let x = row % 2 ? 10 : 5; x < land.w; x += 10) if (ctx.isPointInPath(path, x, y)) d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+    room.querySelectorAll("[data-map-dots]").forEach((el) => el.setAttribute("d", d));
+  }).catch(() => {});
+
+  // still hit areas so moving parts never "un-hover" themselves; tags follow the pointer
+  const objs = [...room.querySelectorAll(".obj")];
+  // a still, invisible copy of each object takes the pointer, so a lift or a bounce never "un-hovers" itself
+  objs.forEach((o) => {
+    const w = o.querySelector(".wig");
+    if (!w) return;
+    const c = w.cloneNode(true);
+    c.setAttribute("class", "hitclone");
+    c.querySelectorAll(".cone, .steam-p, .zzz, .dream").forEach((n) => n.remove());
+    o.insertBefore(c, w);
+  });
+  const moveTag = (e) => { const r = wrap.getBoundingClientRect(); tag.style.left = e.clientX - r.left + 16 + "px"; tag.style.top = e.clientY - r.top + 18 + "px"; };
+  [...objs, ...room.querySelectorAll(".tagonly")].forEach((o) => {
+    o.addEventListener("pointerenter", () => { tag.textContent = o.dataset.tag || ""; tag.hidden = !o.dataset.tag; });
+    o.addEventListener("pointerleave", () => (tag.hidden = true));
+    o.addEventListener("pointermove", moveTag);
+  });
+  objs.forEach((o) => {
+    const go = () => {
+      if (o.dataset.act === "sky") { sky = (sky + 1) % 3; setSky(); return; }
+      if (o.dataset.act === "lamp") { document.querySelector("[data-theme-toggle]")?.click(); return; }
+      if (o.dataset.act === "bed") { o.classList.remove("boing"); void o.getBoundingClientRect(); o.classList.add("boing"); return; }
+      if (o.dataset.go) { const a = document.createElement("a"); a.href = o.dataset.go; a.dataset.wipe = "Travel"; a.hidden = true; document.body.append(a); a.click(); return; }
+      if (o.dataset.open) { focusCam(o); open(o.dataset.open, o.dataset.scroll); }
+    };
+    o.addEventListener("click", go);
+    o.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  document.querySelectorAll(".room-list [data-open], [data-open-panel]").forEach((b) => b.addEventListener("click", () => open(b.dataset.open || b.dataset.openPanel)));
+
+  // the tiny notes on the wall show real notes (colours + how many)
+  addEventListener("notes:loaded", (e) => {
+    const { notes = [], mine = [] } = e.detail || {}, all = [...mine, ...notes];
+    const cols = all.slice(0, 6).map((n) => n.color);
+    room.querySelectorAll("[data-wall-notes] .wn").forEach((g, i) => { if (cols[i]) g.setAttribute("class", "wn " + cols[i]); });
+    const c = room.querySelector("[data-wall-count]"); if (c) c.textContent = notes.length ? String(notes.length) : "+";
+  });
+
+  // camera glides in on the thing you clicked, into the space left of the panel
+  const cam = room.querySelector("[data-cam]");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function focusCam(o) {
+    if (still || !cam) return;
+    const vb = room.viewBox.baseVal, r = room.getBoundingClientRect(), ow = o.querySelector(".wig"), bb = ow.getBBox(), mt = ow.transform.baseVal.consolidate()?.matrix; const b = mt ? { x: mt.a * bb.x + mt.e, y: mt.d * bb.y + mt.f, width: bb.width * mt.a, height: bb.height * mt.d } : bb;
+    const sheetW = Math.min(760, innerWidth), visible = Math.max(0.3, 1 - sheetW / innerWidth);
+    const s = innerWidth < 760 ? 1.5 : 1.9;
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    // where (in room units) the middle of the free space is
+    const freeX = (innerWidth * visible) / 2, unit = vb.width / r.width;
+    const tx = vb.x + (freeX - r.left) * unit, ty = vb.y + vb.height / 2;
+    cam.style.transform = `translate(${tx - cx * s}px, ${ty - cy * s}px) scale(${s})`;
+  }
+  const unCam = () => { if (cam) cam.style.transform = ""; };
+
+  // ── drawer ──
+  const body = drawer.querySelector("[data-sheet-body]");
+  let last = null;
+  function open(id, scrollTo) {
+    if (!META[id]) return;
+    last = document.activeElement;
+    drawer.querySelector("[data-sheet-title]").textContent = META[id][0];
+    drawer.querySelector("[data-sheet-kicker]").textContent = META[id][1];
+    drawer.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== id));
+    drawer.hidden = false;
+    document.documentElement.classList.add("sheet-open");
+    requestAnimationFrame(() => drawer.classList.add("on"));
+    body.scrollTop = 0;
+    if (scrollTo) setTimeout(() => drawer.querySelector("#" + scrollTo)?.scrollIntoView({ behavior: "smooth", block: "start" }), 500);
+    history.replaceState(null, "", "#" + id);
+    drawer.querySelector(".sheet-x").focus({ preventScroll: true });
+  }
+  function close() {
+    unCam();
+    drawer.classList.remove("on");
+    document.documentElement.classList.remove("sheet-open");
+    setTimeout(() => (drawer.hidden = true), 550);
+    history.replaceState(null, "", location.pathname);
+    last?.focus?.({ preventScroll: true });
+  }
+  drawer.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", close));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) close(); });
+  const h = location.hash.slice(1);
+  if (META[h]) setTimeout(() => open(h), 900);
+
+
+  const sc = document.querySelector(".room-scroll");
+  if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
 </script>
 
 <style>
@@ -223,41 +536,156 @@ const decoys = Array.from({ length: 34 }, (_, i) => {
   .meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pad); padding: 0.9rem 0; border-bottom: 1px solid var(--ink); }
   .meta p { margin: 0; }
   @media (max-width: 760px) { .meta { grid-template-columns: 1fr 1fr; row-gap: 0.8rem; } }
-  .p-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--pad); padding-top: clamp(1rem, 3vw, 2rem); align-items: end; }
-  .p-left { grid-column: span 7; }
   .fitbox { overflow: hidden; padding-top: 0.06em; }
-  .p-title { display: inline-flex; gap: 0.26em; white-space: nowrap; font-size: 12vw; }
-  .chap-index { grid-column: 9 / span 4; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
-  .chap-index a { position: relative; isolation: isolate; display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: baseline; column-gap: 0.6rem; padding: 0.75rem 0.4rem; border-bottom: 1px solid var(--rule); text-decoration: none; transition: color 0.45s var(--ease), padding 0.6s var(--ease); }
-  .chap-index a::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); clip-path: inset(100% 0 0 0); transition: clip-path 0.55s var(--ease-io); }
-  .chap-index a:hover { color: var(--paper); padding-left: 1rem; }
-  .chap-index a:hover::before { clip-path: inset(0 0 0 0); }
-  .ci-name { font-family: var(--display); font-weight: 600; font-size: 1.6rem; letter-spacing: -0.035em; line-height: 1; }
-  .ci-sub { grid-column: 2; opacity: 0.65; }
-  .ci-arrow { grid-column: 3; grid-row: 1 / span 2; align-self: center; transition: transform 0.5s var(--ease-back); }
-  .chap-index a:hover .ci-arrow { transform: translateY(4px); }
-  @media (max-width: 900px) { .p-left, .chap-index { grid-column: 1 / -1; } .chap-index { margin-top: 2rem; } }
+  .p-title { display: inline-flex; gap: 0.26em; white-space: nowrap; font-size: 18vw; }
+  .hand { font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive; font-weight: 600; letter-spacing: 0; }
 
-  /* chapters: normal scrolling, the art loops on its own */
-  .ch { padding-top: clamp(3.5rem, 7vw, 6rem); scroll-margin-top: 1rem; }
-  .ch-head { display: grid; grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 22rem); align-items: end; column-gap: var(--pad); border-bottom: 1px solid var(--ink); padding-bottom: 0.7rem; margin-bottom: clamp(1.2rem, 2.5vw, 2rem); }
-  .ch-head p { margin: 0; }
-  .ch-title { margin: 0 0 -0.06em; font-size: clamp(3.2rem, 9vw, 9rem); line-height: 0.86; letter-spacing: -0.06em; white-space: nowrap; }
-  .ch-cap { font-size: clamp(1rem, 1.4vw, 1.25rem); line-height: 1.25; text-align: right; padding-bottom: 0.4rem; }
-  .ch-cap .mono { display: block; margin-top: 0.4rem; font-style: normal; font-size: 0.68rem; color: var(--muted); }
-  @media (max-width: 760px) { .ch-head { grid-template-columns: 1fr; row-gap: 0.4rem; } .ch-cap { text-align: left; } }
-  .ch-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--pad); align-items: start; }
-  @media (max-width: 900px) { .ch-grid { grid-template-columns: 1fr; } }
+  .room-wrap { position: relative; margin-top: 0.5rem; }
+  .room-scroll { overflow-x: auto; scrollbar-width: none; }
+  .room-scroll::-webkit-scrollbar { display: none; }
+  .room { display: block; width: min(100%, 1100px); height: auto; max-height: calc(100vh - 4rem); margin: 0 auto; overflow: visible; }
+  @media (max-width: 760px) { .room { width: 150vw; max-height: none; } }
+  .note { position: absolute; z-index: 2; margin: 0; font-size: clamp(1.3rem, 2vw, 1.9rem); line-height: 1.05; color: var(--accent); pointer-events: none; }
+  .n1 { right: max(2vw, calc(50% - 620px)); top: 16%; transform: rotate(4deg); text-align: right; }
+  .n2 { left: max(2vw, calc(50% - 640px)); top: 27%; transform: rotate(-4deg); }
+  @media (max-width: 900px) { .note { display: none; } }
+  .room-tag { position: absolute; z-index: 5; pointer-events: none; padding: 0.35rem 0.6rem; background: var(--ink); color: var(--paper); font-size: 0.7rem; text-transform: uppercase; white-space: nowrap; box-shadow: 3px 3px 0 var(--accent); }
+  .room-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; padding-top: 1rem; font-size: 0.74rem; text-transform: uppercase; }
+  .room-list button, .room-list a { font: inherit; text-transform: inherit; color: var(--ink); background: none; border: 1px solid var(--ink); border-radius: 999px; padding: 0.45rem 0.85rem; cursor: pointer; text-decoration: none; transition: background 0.3s, color 0.3s; }
+  .room-list button:hover, .room-list a:hover { background: var(--ink); color: var(--paper); }
+
+  /* one palette, one line weight: that's what makes it feel like one room */
+  .room polygon, .room :global(.ol) { stroke: #2b2723; stroke-width: 1.6; stroke-linejoin: round; }
+  .room :global(.ol) { fill: none; stroke-linecap: round; }
+  .room :global(.ol.thick) { stroke-width: 3.2; }
+  .drop { fill: #000; opacity: 0.08; }
+  .slab.t { fill: #c9b391; } .slab.l { fill: #b39b77; } .slab.r { fill: #9c845f; }
+  .floor { fill: #e2cfae; }
+  .plank { stroke: #c9b391; stroke-width: 1.2; }
+  .wallL { fill: #f3efe7; } .wallR { fill: #ebe5da; }
+  .cap { fill: #f8f6f1; } .cap.l { fill: #dcd5c8; } .cap.r { fill: #cfc7b8; }
+  .base { fill: #fbfaf7; }
+  .rug { fill: #ece3cf; } .rug2 { fill: none; stroke-dasharray: 6 5 !important; stroke: #4f7d63 !important; }
+  .white.t { fill: #fdfcf9; } .white.l { fill: #eee9df; } .white.r { fill: #dcd5c8; }
+  .wood.t { fill: #d8ad7f; } .wood.l { fill: #c49462; } .wood.r { fill: #a9784b; }
+  .dark.t { fill: #45423d; } .dark.l { fill: #2f2d2a; } .dark.r { fill: #22201e; }
+  .accent.t { fill: #7fa68c; } .accent.l { fill: #4f7d63; } .accent.r { fill: #2f5d46; }
+  .sage.t { fill: #c3cfb1; } .sage.l { fill: #aebb99; } .sage.r { fill: #96a482; }
+  .fold { fill: #b4ccb9; }
+  .hole { fill: #d7cfc0; }
+  .keys { fill: #fdfcf9; }
+  .key-l { stroke: #2b2723; stroke-width: 1; }
+  .leg { stroke: #2b2723; stroke-width: 3; stroke-linecap: round; }
+  .frame { fill: #fdfcf9; stroke-width: 2.4 !important; }
+  .map-bg { fill: #efe6d3; }
+  .map-dots { fill: none; stroke: #6f6a5f; stroke-width: 4.6; stroke-linecap: round; opacity: 0.55; }
+  .map-pin { fill: #2f5d46; transform-box: fill-box; transform-origin: center; }
+  .map-home { fill: none; stroke: #2b2723; stroke-width: 4; }
+  .obj[data-k="map"]:hover .map-pin { animation: pinpop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1); animation-delay: calc(var(--i) * 40ms); }
+  @keyframes pinpop { 40% { transform: scale(1.9); } }
+  .hold { fill: none; stroke: #2b2723; stroke-width: 4; stroke-linecap: round; }
+  .clock-f { fill: #fdfcf9; stroke: #2b2723; stroke-width: 3; }
+  .tick { stroke: #2b2723; stroke-width: 3; }
+  .hand-h { stroke: #2b2723; stroke-width: 6; stroke-linecap: round; } .hand-m { stroke: #2b2723; stroke-width: 4; stroke-linecap: round; }
+  .hand-s { stroke: #2f5d46; stroke-width: 2; }
+  .ink-f { fill: #2b2723; } .accent-f { fill: #4f7d63; }
+  .city { fill: #2b2723; opacity: 0.85; }
+  .mull { stroke: #fdfcf9; stroke-width: 7; }
+  .lit rect { fill: #ffd36b; opacity: 0; transition: opacity 0.8s; }
+  .stars circle { fill: #fff; opacity: 0; transition: opacity 0.8s; }
+  .clouds { fill: #fff; opacity: 0.9; animation: drift 38s linear infinite alternate; }
+  @keyframes drift { from { transform: translateX(-20px); } to { transform: translateX(60px); } }
+  .sun { transition: cy 1.2s var(--ease-io), fill 1s; }
+  .sk1, .sk2 { transition: stop-color 1s; }
+  .t-day .sk1 { stop-color: #bcd6e6; } .t-day .sk2 { stop-color: #eef2ee; } .t-day .sun { fill: #ffd36b; cy: 70; }
+  .t-sunset .sk1 { stop-color: #f0a05c; } .t-sunset .sk2 { stop-color: #ff5a1f; } .t-sunset .sun { fill: #ffe3a3; cy: 200; }
+  .t-night .sk1 { stop-color: #10131f; } .t-night .sk2 { stop-color: #2b2f4a; } .t-night .sun { fill: #f4f2ed; cy: 70; }
+  .t-night .lit rect, .t-sunset .lit rect:nth-child(odd) { opacity: 1; }
+  .t-night .stars circle { opacity: 0.9; }
+  .t-night .clouds { opacity: 0.1; }
+  .viola-b { fill: #b8743f; stroke: #2b2723; stroke-width: 3; }
+  .str { stroke: #efe6d3; stroke-width: 1.4; fill: none; }
+  .bowhair { stroke: #e9e2cf; stroke-width: 2; }
+  .screen { fill: #20242e; }
+  .scr-logo { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: 1px; fill: #fdfcf9; }
+  .bub { fill: #3b4252; } .bub.a { fill: #4f7d63; }
+  .band { fill: none; stroke: #2f5d46; stroke-width: 6; }
+  .broth { fill: #e8a56a; }
+  .steam-p { fill: none; stroke: #8f887b; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 40 90; animation: steam 2.6s linear infinite; }
+  .steam-p:nth-child(2) { animation-delay: -0.9s; } .steam-p:nth-child(3) { animation-delay: -1.7s; }
+  @keyframes steam { from { stroke-dashoffset: 130; opacity: 0; } 30% { opacity: 0.8; } to { stroke-dashoffset: 0; opacity: 0; } }
+  .cone { fill: #ffd36b; opacity: 0.28; transition: opacity 0.5s; pointer-events: none; }
+  :global([data-theme="dark"]) .cone { opacity: 0.06; }
+  .plate { fill: #2f2d2a; stroke: #2b2723; stroke-width: 4; } .plate-a { fill: #4f7d63; }
+  .bar { stroke: #2b2723; stroke-width: 5; stroke-linecap: round; }
+  .leaf { fill: none; stroke: #6f8f5e; stroke-width: 6; stroke-linecap: round; }
+  .zzz { opacity: 0; font-family: "Caveat", cursive; font-weight: 700; font-size: 26px; fill: #2b2723; }
+
+  /* motion: everything lifts the same way, a few things do a little extra */
+  .obj { cursor: pointer; outline: none; }
+  .hitclone { opacity: 0; }
+  .hitclone :global(*) { animation: none !important; transition: none !important; translate: none !important; scale: none !important; pointer-events: all; }
+  .obj > .wig { pointer-events: none; }
+  .obj > .wig { transition: translate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .obj:hover > .wig, .obj:focus-visible > .wig { translate: 0 -7px; }
+  .obj[data-k="window"]:hover > .wig, .obj[data-k="map"]:hover > .wig, .obj[data-k="climb"]:hover .jug { translate: 0 -10px; }
+  .obj:focus-visible polygon { stroke: #2f5d46; }
+  .bk, .sl { transform-box: fill-box; transition: translate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--n) * 45ms); }
+  .obj[data-k="books"]:hover .bk, .obj[data-k="vinyl"]:hover .sl { translate: 0 -8px; }
+  .v-bow { transform-box: fill-box; transform-origin: 50% 0%; }
+  .obj[data-k="viola"]:hover .v-bow { animation: bowing 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  @keyframes bowing { 50% { transform: translate(-46px, -18px) rotate(-6deg); } }
+  .lamp-head { transform-box: fill-box; transform-origin: 100% 100%; }
+  .obj[data-k="lamp"]:hover .lamp-head { animation: nod 1.1s cubic-bezier(0.3, 0, 0.3, 1); }
+  @keyframes nod { 30% { transform: rotate(10deg); } 60% { transform: rotate(-12deg); } 80% { transform: rotate(4deg); } }
+  .obj[data-k="barbell"]:hover .lifter { animation: rep 1.6s cubic-bezier(0.45, 0, 0.55, 1); }
+  @keyframes rep { 12% { translate: 0 3px; } 40%, 58% { translate: 0 -34px; } 90% { translate: 0 1px; } }
+  .nb { transform-box: fill-box; transform-origin: left center; scale: 0; transition: scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .obj[data-k="laptop"]:hover .nb { scale: 1; }
+  .obj.snooze .zzz, .obj[data-k="bed"]:hover .zzz { animation: zzz 2.2s ease-out; }
+  .obj[data-k="bed"].boing > .wig { animation: boing 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); transform-box: fill-box; transform-origin: 50% 100%; }
+  .obj[data-k="bed"].boing .zzz { animation: zzz 2.2s ease-out; }
+  @keyframes boing { 0% { scale: 1 1; } 30% { scale: 1.04 0.92; } 60% { scale: 0.98 1.05; } 100% { scale: 1 1; } }
+  @keyframes zzz { 0% { opacity: 0; translate: 0 10px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 10px -30px; } }
+  .cam { transform-box: view-box; transform-origin: 0 0; transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1); }
+  @media (prefers-reduced-motion: reduce) { .room * { animation: none !important; transition: none !important; } }
+
+  /* drawer */
+  .drawer { position: fixed; inset: 0; z-index: 300; }
+  :global(html.sheet-open header.top) { opacity: 0; pointer-events: none; }
+  .scrim { position: absolute; inset: 0; background: transparent; }
+  .sheet { position: absolute; top: 0; right: 0; bottom: 0; width: min(760px, 100vw); display: flex; flex-direction: column; background: var(--paper); border-left: 1px solid var(--ink); transform: translateX(104%); transition: transform 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.15s; box-shadow: -30px 0 60px rgba(0, 0, 0, 0.12); }
+  .pn > :global(*) { opacity: 0; transform: translateY(18px); transition: opacity 0.5s var(--ease), transform 0.7s var(--ease-out); }
+  .drawer.on .pn > :global(*) { opacity: 1; transform: none; }
+  .drawer.on .pn > :global(*:nth-child(1)) { transition-delay: 0.55s; } .drawer.on .pn > :global(*:nth-child(2)) { transition-delay: 0.62s; } .drawer.on .pn > :global(*:nth-child(3)) { transition-delay: 0.69s; } .drawer.on .pn > :global(*:nth-child(n+4)) { transition-delay: 0.76s; }
+  .drawer.on .scrim { opacity: 1; }
+  .drawer.on .sheet { transform: none; }
+  .sheet-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.3rem 1rem; padding: 1.2rem 1.4rem 0.8rem; border-bottom: 1px solid var(--ink); }
+  .sheet-head p { grid-column: 1; margin: 0; font-size: 0.72rem; text-transform: uppercase; }
+  .sheet-title { grid-column: 1; margin: 0; font-size: clamp(3rem, 8vw, 5.5rem); line-height: 0.85; letter-spacing: -0.06em; }
+  .sheet-x { grid-column: 2; grid-row: 1 / span 2; align-self: start; font-size: 0.74rem; text-transform: uppercase; color: var(--ink); background: none; border: 1px solid var(--ink); border-radius: 999px; padding: 0.45rem 0.8rem; cursor: pointer; }
+  .sheet-x:hover { background: var(--ink); color: var(--paper); }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 1.2rem 1.4rem 3rem; overscroll-behavior: contain; }
+  :global(html.sheet-open) { overflow: hidden; }
+  .pn { display: grid; gap: 1.4rem; }
+  .pn[hidden] { display: none; }
+  .pn-note { margin: 0; font-size: 1.6rem; line-height: 1.1; color: var(--accent); transform: rotate(-1.5deg); }
+  .pn-sub { margin: 1rem 0 -0.6rem; font-size: 0.74rem; text-transform: uppercase; border-bottom: 1px solid var(--ink); padding-bottom: 0.5rem; font-weight: 400; }
+  .pol { margin: 0; justify-self: start; padding: 0.6rem 0.6rem 0; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); transform: rotate(-2deg); max-width: 380px; }
+  .pol img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .pol figcaption { color: #121211; font-size: 1.4rem; padding: 0.3rem 0 0.5rem; }
+  .work-links { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .work-links a { display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: baseline; padding: 0.9rem 0.3rem; border-bottom: 1px solid var(--rule); text-decoration: none; font-family: var(--display); font-weight: 600; font-size: 1.7rem; letter-spacing: -0.035em; transition: padding 0.4s var(--ease), color 0.3s; }
+  .work-links a:hover { padding-left: 0.9rem; color: var(--accent); }
+  .work-links .mono { font-size: 0.7rem; font-weight: 400; letter-spacing: 0; }
+
   .ch-art { position: relative; margin: 0; background: var(--paper-2); border: 1px solid var(--ink); aspect-ratio: 5 / 3; overflow: hidden; }
   .ch-art.tall { aspect-ratio: 5 / 4; }
   .sc-art { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .sc-rep { position: absolute; z-index: 2; top: 0.7rem; left: 0.8rem; font-size: 0.68rem; text-transform: uppercase; }
-  .sub-head { border-bottom: 1px solid var(--ink); padding: 2.5rem 0 0.5rem; }
-  .sub-head p { margin: 0; text-transform: uppercase; font-size: 0.74rem; }
   .facts { margin: 0; border-top: 1px solid var(--ink); }
   .facts div { display: grid; grid-template-columns: 6rem 1fr; align-items: baseline; padding: 0.8rem 0; border-bottom: 1px solid var(--rule); }
   .facts dt { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); }
-  .facts dd { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.6rem, 3vw, 2.4rem); letter-spacing: -0.04em; line-height: 1; }
+  .facts dd { margin: 0; font-family: var(--display); font-weight: 600; font-size: 2rem; letter-spacing: -0.04em; line-height: 1; }
 
   /* shared ink */
   .sc-art :global(.v-ink) { fill: var(--ink); }
@@ -309,6 +737,7 @@ const decoys = Array.from({ length: 34 }, (_, i) => {
   .dt-txt { fill: var(--paper); font-family: var(--mono); font-size: 13px; text-anchor: middle; text-transform: uppercase; }
   .w-route.top.is-done { fill: var(--ink); }
 
+
   .eat { display: grid; gap: 1.6rem; text-decoration: none; padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--ink); position: relative; isolation: isolate; overflow: hidden; transition: color 0.6s var(--ease); }
   .eat::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); clip-path: circle(0% at 100% 100%); transition: clip-path 0.9s var(--ease-io); }
   .eat:hover { color: var(--paper); }
@@ -319,4 +748,26 @@ const decoys = Array.from({ length: 34 }, (_, i) => {
   .eat-cta { display: flex; justify-content: space-between; align-items: end; border-top: 1px solid currentColor; padding-top: 0.9rem; }
   .eat-arrow { font-size: clamp(2rem, 4vw, 3rem); line-height: 1; transition: transform 0.6s var(--ease-back); }
   .eat:hover .eat-arrow { transform: translateX(0.4rem) rotate(-45deg); }
+
+
+
+  .cam { transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1); }
+  /* the notes wall on the left wall */
+  .ply.t { fill: #e8d3a8; } .ply.l { fill: #d9bd8b; } .ply.r { fill: #c9aa74; }
+  .tnut { fill: #8c7655; }
+  .jug { transition: translate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--n) * 35ms); }
+  .jug-b { stroke: #2b2723; stroke-width: 3.5; }
+  .jug-in { fill: rgba(25, 20, 16, 0.55); }
+  .jug-hi { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 4; stroke-linecap: round; }
+  .jug-bolt { fill: #d9d4c8; stroke: #2b2723; stroke-width: 2; }
+  .wn-p { stroke: #2b2723; stroke-width: 2.5; }
+  .wn.yellow .wn-p { fill: #f7e59c; } .wn.pink .wn-p { fill: #f3cfc8; } .wn.green .wn-p { fill: #d6e6d3; } .wn.blue .wn-p { fill: #cfe0ec; }
+  .wn-s { fill: none; stroke: #2b2723; stroke-width: 2.4; stroke-linecap: round; opacity: 0.55; }
+  .wn-pin { fill: #2f5d46; stroke: #2b2723; stroke-width: 2; }
+  .wn { transition: translate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .obj[data-k="wall"]:hover .wn { translate: 0 -6px; transition-delay: calc(var(--n) * 40ms); }
+  .wn-badge circle { fill: #2f5d46; stroke: #2b2723; stroke-width: 2.5; }
+  .wn-badge text { font-family: var(--mono); font-weight: 700; font-size: 18px; fill: #f4f2ed; text-anchor: middle; }
+  .pn-link { justify-self: start; font-size: 0.74rem; text-transform: uppercase; color: var(--ink); background: none; border: 1px solid var(--ink); border-radius: 999px; padding: 0.55rem 0.95rem; cursor: pointer; }
+  .pn-link:hover { background: var(--ink); color: var(--paper); }
 </style>

@@ -184,12 +184,48 @@ function atlas(D) {
   const spine = sv("line", { class: "m-spine", "vector-effect": "non-scaling-stroke" }, svg);
   const dotG = sv("g", {}, svg);
   const labelG = sv("g", {}, svg);
+  // one marker per neighbourhood: a pill with the count, the name under it
   A.forEach((a) => {
-    a.label = sv("text", { class: "m-label", x: a.p[0], y: a.p[1] }, labelG);
-    a.lc = sv("tspan", { class: "m-count", x: a.p[0] }, a.label);
-    a.ln = sv("tspan", { x: a.p[0] }, a.label);
+    a.mk = sv("g", { class: "m-mk", tabindex: 0, role: "button", "aria-label": a.name }, labelG);
+    a.pill = sv("rect", { class: "m-pill", "vector-effect": "non-scaling-stroke" }, a.mk);
+    a.lc = sv("text", { class: "m-count" }, a.mk);
+    a.label = a.ln = sv("text", { class: "m-label" }, a.mk);
     a.ln.textContent = a.name;
+    a.mk.addEventListener("mouseenter", (e) => hover(a, e));
+    a.mk.addEventListener("mousemove", (e) => moveTip(e));
+    a.mk.addEventListener("mouseleave", () => hover(null));
+    a.mk.addEventListener("click", () => { if (!dragged) selectArea(S.area === a.name ? null : a.name); });
+    a.mk.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectArea(S.area === a.name ? null : a.name); } });
   });
+  function layoutMarkers() {
+    const k = 1 / ppu, close = ppu > 1.35;
+    A.forEach((a) => {
+      const txt = a.lc.textContent || "", h = 19 * k, w = Math.max(h, (txt.length * 7.6 + 12) * k);
+      const spread = close && a.dotR, mine = S.area === a.name;
+      a.pill.style.display = a.lc.style.display = spread || mine ? "none" : "";
+      a.pill.setAttribute("x", (a.p[0] - w / 2).toFixed(2)); a.pill.setAttribute("y", (a.p[1] - h / 2).toFixed(2));
+      a.pill.setAttribute("width", w.toFixed(2)); a.pill.setAttribute("height", h.toFixed(2)); a.pill.setAttribute("rx", (h / 2).toFixed(2));
+      a.lc.setAttribute("x", a.p[0].toFixed(2)); a.lc.setAttribute("y", (a.p[1] + 4.3 * k).toFixed(2)); a.lc.setAttribute("font-size", (11.5 * k).toFixed(3));
+      const ly = spread ? a.p[1] + a.dotR + 13 * k : a.p[1] + h / 2 + 11 * k;
+      a.label.setAttribute("x", a.p[0].toFixed(2)); a.label.setAttribute("y", ly.toFixed(2));
+      a.label.setAttribute("font-size", (9 * k).toFixed(3)); a.label.setAttribute("stroke-width", (3.5 * k).toFixed(3));
+      a.box2 = { pill: spread || mine ? null : [a.p[0] - w / 2, a.p[1] - h / 2, a.p[0] + w / 2, a.p[1] + h / 2], lab: [a.p[0] - a.name.length * 2.9 * k, ly - 8 * k, a.p[0] + a.name.length * 2.9 * k, ly + 2 * k] };
+    });
+    // names give way: keep the busiest neighbourhoods' names, drop any that would collide
+    const hit = (r, q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1];
+    const taken = A.filter((a) => a.box2.pill).map((a) => a.box2.pill);
+    A.slice().sort((x, y) => (+y.lc.textContent || 0) - (+x.lc.textContent || 0)).forEach((a) => {
+      const P = a.box2.pill, half = a.name.length * 2.9 * k, x = a.p[0];
+      // try under the pill, then over it, then to the right
+      const spots = [[x, +a.label.getAttribute("y"), "middle"]];
+      if (P) spots.push([x, P[1] - 5 * k, "middle"], [P[2] + 4 * k + half, a.p[1] + 3 * k, "middle"]);
+      const pick = spots.find(([cx, cy]) => { const r = [cx - half, cy - 8 * k, cx + half, cy + 2 * k]; return S.area === a.name || !taken.some((q) => q !== P && hit(r, q)); });
+      a.label.style.display = pick ? "" : "none";
+      if (!pick) return;
+      a.label.setAttribute("x", pick[0].toFixed(2)); a.label.setAttribute("y", pick[1].toFixed(2));
+      taken.push([pick[0] - half, pick[1] - 8 * k, pick[0] + half, pick[1] + 2 * k]);
+    });
+  }
 
   // ── viewport ──
   let vb = [0, 0, 1, 1], ppu = 1, anim = 0;
@@ -207,12 +243,6 @@ function atlas(D) {
     ppu = svg.clientWidth / vb[2];
     const k = 1 / ppu;
     hatch.setAttribute("patternTransform", `scale(${k})`);
-    A.forEach((a) => {
-      a.label.setAttribute("font-size", (9.5 * k).toFixed(3));
-      a.label.setAttribute("stroke-width", (3.5 * k).toFixed(3));
-      a.lc.setAttribute("font-size", (17 * k).toFixed(3));
-      a.ln.setAttribute("dy", (12 * k).toFixed(3));
-    });
     placeDots();
   };
   const goTo = (rect, dur = 950) => {
@@ -232,10 +262,7 @@ function atlas(D) {
     };
     anim = requestAnimationFrame(step);
   };
-  const labelVis = () => A.forEach((a) => {
-    const wide = (a.box[2] - a.box[0]) * ppu;
-    a.ln.style.display = wide > 78 ? "" : "none";
-  });
+  const labelVis = () => layoutMarkers();
 
   // drag to pan (mouse), pinch / ctrl-wheel to zoom
   let drag = null, dragged = false;
@@ -327,7 +354,7 @@ function atlas(D) {
   // ── tooltip ──
   const tip = $("[data-tip]"), box = svg.parentElement;
   function hover(a, e) {
-    A.forEach((o) => { const on = o === a && S.area !== o.name; o.cell.classList.toggle("hot", on); o.label.classList.toggle("on-ink", on || S.area === o.name); });
+    A.forEach((o) => { const on = o === a && S.area !== o.name; o.cell.classList.toggle("hot", on); o.mk.classList.toggle("hot", on); });
     if (!a) { tip.hidden = true; return; }
     const ps = filtered().filter((p) => p.area === a.name);
     const sc = LENS.score.value(ps);
@@ -361,12 +388,13 @@ function atlas(D) {
   function placeDots() {
     const close = ppu > 1.35, show = close || !!(S.area && byName[S.area]);
     dotG.style.display = show ? "" : "none";
-    if (!show) { spine.style.display = "none"; return; }
+    if (!show) { spine.style.display = "none"; A.forEach((a) => (a.dotR = 0)); layoutMarkers(); return; }
     const k = 1 / ppu, gap = 13 * k + 4;
     const liveList = filtered().sort((x, y) => (y.rating ?? 0) - (x.rating ?? 0));
     const live = new Set(liveList.map((p) => p.id));
     const order = {}, totals = {};
     liveList.forEach((p) => { totals[p.area] = (totals[p.area] || 0) + 1; order[p.id] = totals[p.area] - 1; });
+    A.forEach((a) => { a.dotR = close && totals[a.name] && S.area !== a.name && ppu <= 4.5 ? gap * Math.sqrt(totals[a.name] + 0.6) : 0; });
     dotEls.forEach((d) => {
       const on = live.has(d.p.id) && (close || d.a.name === S.area);
       d.g.style.display = on ? "" : "none";
@@ -390,6 +418,7 @@ function atlas(D) {
       }
     });
     drawSpine();
+    layoutMarkers();
   }
   function drawSpine() {
     const a = S.area && byName[S.area];
@@ -401,7 +430,7 @@ function atlas(D) {
     dotEls.get(id)?.c.classList.toggle("hot", on);
     $(`.pl[data-id="${id}"]`)?.classList.toggle("hot", on);
     const a = dotEls.get(id)?.a;
-    if (a && !S.area) a.cell.classList.toggle("hot", on);
+    if (a && !S.area) a.mk.classList.toggle("hot", on);
   }
 
   // ── render ──
@@ -433,10 +462,13 @@ function atlas(D) {
       a.cell.classList.toggle("empty", emptyCell);
       a.cell.classList.toggle("sel", S.area === a.name);
       a.cell.classList.toggle("dim", !!S.area && S.area !== a.name);
-      a.cell.style.fill = emptyCell ? "" : `var(${RAMP[bucket(lens, v)]})`;
+      const b = emptyCell ? -1 : bucket(lens, v);
+      a.pill.style.fill = b < 0 ? "" : `var(${RAMP[b]})`;
+      a.mk.classList.toggle("light", b >= 0 && b < 2);
+      a.mk.classList.toggle("empty", b < 0);
       a.lc.textContent = ps.length ? (S.lens === "score" && v != null ? v.toFixed(1) : String(ps.length)) : "–";
-      a.label.style.opacity = S.area === a.name ? 0 : S.area ? 0.25 : 1;
-      a.label.classList.toggle("on-ink", S.area === a.name);
+      a.mk.style.opacity = S.area === a.name ? 1 : S.area ? 0.3 : 1;
+      a.mk.classList.toggle("sel", S.area === a.name);
     });
     outCards.forEach((b) => {
       b.classList.toggle("on", S.area === b.dataset.area);
@@ -599,24 +631,31 @@ function abroad(D) {
       e.textContent = t;
     });
 
-    // dots, with labels stacked to one side on leader lines
-    const pts = places.map((p) => ({ p, xy: pr(...(g.places[p.name] || [lat0, lon0])) })).sort((a, b) => a.xy[1] - b.xy[1]);
-    const right = Math.max(...pts.map((q) => q.xy[0])), left = Math.min(...pts.map((q) => q.xy[0]));
-    const narrow = W < 560, fs = narrow ? 11.5 : 14, off = (narrow ? 26 : 70) * k;
-    const labelW = Math.max(...pts.map((q) => q.p.name.length)) * fs * 0.56 * k;
-    const roomR = vb[0] + vb[2] - (right + off), roomL = left - off - vb[0];
-    const flip = roomR < labelW && roomL > roomR;
-    const lx = flip ? left - off : right + off;
-    const midY = pts.reduce((s, q) => s + q.xy[1], 0) / Math.max(1, pts.length);
-    const gap = (narrow ? 30 : 40) * k;
+    // dots, with labels in a column on each side (west half left, east half right) on leader lines
+    const pts = places.map((p) => ({ p, xy: pr(...(g.places[p.name] || [lat0, lon0])) }));
+    const narrow = W < 560, fs = (narrow ? 11 : pts.length > 8 ? 12.5 : 14), pad = 14 * k;
+    const xs = pts.map((q) => q.xy[0]).sort((a, b) => a - b), mid = xs[Math.floor(xs.length / 2)] ?? 0;
+    const sides = pts.length < 5 ? [pts] : [pts.filter((q) => q.xy[0] < mid), pts.filter((q) => q.xy[0] >= mid)];
     const callG = sv("g", {}, svg), dotG = sv("g", {}, svg);
-    pts.forEach((q, i) => {
-      const ly = midY + (i - (pts.length - 1) / 2) * gap;
-      const ex = lx + (flip ? 16 * k : -16 * k);
-      sv("polyline", { points: `${q.xy[0]},${q.xy[1]} ${ex},${ly} ${lx},${ly}`, fill: "none", stroke: "var(--ink)", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, callG);
-      const t = sv("text", { x: lx + (flip ? -6 * k : 6 * k), y: ly + 4.5 * k, "font-size": fs * k, "text-anchor": flip ? "end" : "start", class: "m-plabel", "stroke-width": 4 * k }, callG);
-      t.textContent = q.p.name;
-      sv("circle", { class: "m-dot top", cx: q.xy[0], cy: q.xy[1], r: 6.5 * k, "vector-effect": "non-scaling-stroke", "stroke-width": 1.5 }, dotG);
+    sides.forEach((group, si) => {
+      if (!group.length) return;
+      group.sort((a, b) => a.xy[1] - b.xy[1]);
+      const flip = sides.length === 2 ? si === 0 : false;
+      const labelW = Math.max(...group.map((q) => q.p.name.length)) * fs * 0.56 * k;
+      const lx = sides.length === 2 ? (flip ? vb[0] + pad + labelW : vb[0] + vb[2] - pad - labelW) : Math.max(...group.map((q) => q.xy[0])) + 70 * k;
+      const top = vb[1] + 24 * k, bot = vb[1] + vb[3] - 24 * k;
+      const gap = Math.min((narrow ? 28 : 38) * k, (bot - top) / Math.max(1, group.length - 1));
+      const meanY = group.reduce((s, q) => s + q.xy[1], 0) / group.length;
+      const span = gap * (group.length - 1);
+      const y0 = Math.max(top, Math.min(bot - span, meanY - span / 2));
+      group.forEach((q, i) => {
+        const ly = y0 + i * gap;
+        const ex = lx + (flip ? 14 * k : -14 * k);
+        sv("polyline", { points: `${q.xy[0]},${q.xy[1]} ${ex},${ly} ${lx},${ly}`, fill: "none", stroke: "var(--ink)", "stroke-width": 1, "vector-effect": "non-scaling-stroke", opacity: 0.7 }, callG);
+        const t = sv("text", { x: lx + (flip ? -6 * k : 6 * k), y: ly + 4.5 * k, "font-size": fs * k, "text-anchor": flip ? "end" : "start", class: "m-plabel", "stroke-width": 4 * k }, callG);
+        t.textContent = q.p.name;
+        sv("circle", { class: "m-dot top", cx: q.xy[0], cy: q.xy[1], r: 6 * k, "vector-effect": "non-scaling-stroke", "stroke-width": 1.5 }, dotG);
+      });
     });
 
     $("[data-m-kicker]").textContent = D.destinations[key].country;

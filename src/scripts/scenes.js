@@ -238,6 +238,7 @@ if (scenes.length) {
   scenes.forEach((s) => vis.observe(s.el));
   let last = performance.now();
   const frame = (now) => {
+    if (document.documentElement.classList.contains("flying")) { last = now; requestAnimationFrame(frame); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
     scenes.forEach((s) => {

@@ -1,10 +1,10 @@
 /* Food atlas — editorial. Colours all come from the theme tokens, plus one
    validated one-hue ramp (light + dark) for the neighbourhood shading. */
 :root {
-  --h1: #ee8a5c; --h2: #dc6430; --h3: #bb4917; --h4: #8d3410; --h5: #5a210a;
+  --h1: #cfe0d3; --h2: #9cc0a7; --h3: #6f9a80; --h4: #47785e; --h5: #2a5440;
   --land: var(--paper-2); --water: var(--paper); --coast: var(--ink);
 }
-[data-theme="dark"] { --h1: #7f3517; --h2: #ad481c; --h3: #d96226; --h4: #f68a52; --h5: #ffbf98; }
+[data-theme="dark"] { --h1: #1f3a2c; --h2: #2f5d46; --h3: #4f7d63; --h4: #7fb394; --h5: #b6d8c2; }
 
 .wrap.f-hero { padding-top: 4.2rem; }
 .f-hero .meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pad); padding: 0.9rem 0; border-bottom: 1px solid var(--ink); }
@@ -109,15 +109,17 @@
 .m-land { fill: var(--land); stroke: var(--coast); stroke-linejoin: round; }
 .m-river { fill: none; stroke: var(--water); stroke-linecap: round; stroke-linejoin: round; }
 .m-river-edge { fill: none; stroke: var(--coast); stroke-linecap: round; stroke-linejoin: round; }
-.m-cell { stroke: var(--land); cursor: pointer; transition: fill 0.5s var(--ease), opacity 0.5s var(--ease); }
-.m-cell.empty { fill: var(--paper-3); }
-.m-cell.hot { fill: var(--ink) !important; }
-.m-cell.sel { fill: var(--ink) !important; }
-.m-cell.dim { opacity: 0.35; }
-.m-label { font-family: var(--mono); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-linejoin: round; text-anchor: middle; pointer-events: none; text-transform: uppercase; transition: opacity 0.4s; }
-.m-label .m-count { font-family: var(--display); font-weight: 600; }
-.m-label.on-ink { fill: var(--paper); stroke: var(--ink); }
-.map.dragging { cursor: grabbing; }
+/* neighbourhoods: invisible hit areas + one count pill each (no bubbles) */
+.m-cell { fill: transparent; stroke: none; cursor: pointer; }
+.m-mk { cursor: pointer; outline: none; transition: opacity 0.4s var(--ease); }
+.m-pill { fill: var(--h4); stroke: var(--ink); stroke-width: 1.2; transition: fill 0.4s var(--ease), transform 0.3s var(--ease-back); transform-box: fill-box; transform-origin: center; }
+.m-mk.empty .m-pill { fill: var(--paper-3); }
+.m-mk .m-count { font-family: var(--mono); font-weight: 600; fill: var(--paper); text-anchor: middle; pointer-events: none; }
+.m-mk.light .m-count, .m-mk.empty .m-count { fill: var(--ink); }
+.m-mk.hot .m-pill, .m-mk:focus-visible .m-pill, .m-mk.sel .m-pill { fill: var(--ink) !important; transform: scale(1.18); }
+.m-mk.hot .m-count, .m-mk:focus-visible .m-count, .m-mk.sel .m-count { fill: var(--paper); }
+.m-label { font-family: var(--mono); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-linejoin: round; text-anchor: middle; pointer-events: none; text-transform: uppercase; letter-spacing: 0.04em; transition: opacity 0.4s; }
+.m-mk.hot .m-label { font-weight: 700; }
 .m-boro { font-family: var(--display); font-weight: 600; fill: var(--ink); opacity: 0.1; text-anchor: middle; pointer-events: none; letter-spacing: -0.04em; text-transform: uppercase; }
 .m-spine { stroke: var(--paper); stroke-width: 2; }
 .m-dot { fill: var(--paper); stroke: var(--ink); cursor: pointer; transition: fill 0.25s; }
@@ -130,7 +132,7 @@
   transform: translate(14px, 14px); box-shadow: 4px 4px 0 var(--accent);
 }
 .map-tip b { display: block; font-family: var(--display); font-size: 1.35rem; text-transform: none; letter-spacing: -0.035em; line-height: 1; margin-bottom: 0.35rem; font-weight: 600; }
-.map-tip .tt-top { display: block; margin-top: 0.35rem; color: var(--accent); }
+.map-tip .tt-top { display: block; margin-top: 0.35rem; color: #9cc0a7; }
 
 .panel { display: flex; flex-direction: column; min-height: 0; max-height: var(--panel-h, 640px); }
 @media (max-width: 900px) { .panel { max-height: none; } }
@@ -181,6 +183,5 @@
 .p-list.open-all .pl-btn { cursor: default; }
 .p-list.open-all .pl.open .pl-btn { background: none; color: var(--ink); }
 .p-list.open-all .pl.open .pl-m { color: var(--muted); opacity: 1; }
-.w-hint { position: absolute; left: 0; bottom: 0; margin: 0; font-size: 0.68rem; text-transform: uppercase; }
 #world { padding-top: 1.2rem; }
 #atlas.sec { padding-top: clamp(2rem, 4vw, 3.5rem); }

@@ -7,8 +7,9 @@
   --ink-2: #3c3b38;
   --muted: #7b786f;
   --rule: #d4d0c5;
-  --accent: #ff5a1f;          /* the sunset in the photo */
-  --on-accent: #121211;
+  --accent: #2f5d46;          /* forest green */
+  --accent-2: #6f9a80;        /* the same green, lighter */
+  --on-accent: #f4f2ed;
 
   --display: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -37,6 +38,9 @@
   --ink-2: #c3c1b9;
   --muted: #8b887f;
   --rule: #2e2d2a;
+  --accent: #7fb394;
+  --accent-2: #4f7d63;
+  --on-accent: #0e0e0d;
   color-scheme: dark;
 }
 
@@ -246,3 +250,24 @@ footer.foot { margin-top: clamp(3.5rem, 7vw, 6rem); padding: 0 var(--pad) 1rem; 
   .shutter { clip-path: none !important; } .shutter img { transform: none !important; }
   .wipe { display: none; }
 }
+
+/* ── 3D flythrough (fly.js) ─────────────────────────────────────────────── */
+html { scrollbar-gutter: stable; }
+.page { position: relative; z-index: 1; background: var(--paper); }
+.space, .fly-catch, .fly-hud { display: none; }
+html.flying, html.fly-in { overflow: hidden; background: #07090c; }
+html.flying body, html.fly-in body { background: #07090c; }
+html.fly-in .page { opacity: 0; }
+html.flying .space, html.fly-in .space { display: block; }
+.space { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--fly-bg, none) center / 100% 100% no-repeat, #07090c; }
+.space canvas { display: block; width: 100%; height: 100%; opacity: 0; }
+html.flying .page { position: fixed; left: 0; width: 100%; will-change: transform, opacity; box-shadow: 0 0 0 2px rgba(184, 242, 210, 0.55); }
+/* nothing inside the page moves while it flies, so it never has to be repainted mid-air */
+html.flying .page *, html.flying .page *::before, html.flying .page *::after { animation-play-state: paused !important; transition: none !important; }
+html.flying header.top, html.fly-in header.top, html.flying .progress, html.flying .cur, html.flying .grain { visibility: hidden; }
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+html.overview .fly-catch { display: block; position: fixed; inset: 0; z-index: 60; cursor: grab; touch-action: none; }
+html.overview .fly-catch:active { cursor: grabbing; }
+html.overview .fly-hud { display: block; position: fixed; z-index: 61; left: 50%; bottom: 1.4rem; transform: translateX(-50%); margin: 0; padding: 0.55rem 1rem; border-radius: 999px; background: rgba(244, 242, 237, 0.92); color: #121211; font-size: 0.72rem; text-transform: uppercase; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { [data-fly] { display: none !important; } }

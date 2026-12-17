@@ -1,0 +1,94 @@
+---
+// The notes wall, as it sits in the room's drawer. Notes wait for me to approve them in /admin.
+---
+<div class="nw" data-nw>
+  <form class="nw-compose nw-note yellow" data-nw-form>
+    <span class="pin" aria-hidden="true"></span>
+    <label class="sr" for="nw-text">Your note</label>
+    <textarea id="nw-text" name="text" maxlength="280" rows="4" placeholder="leave me a note…" required></textarea>
+    <div class="nw-row">
+      <label class="sr" for="nw-name">Your name</label>
+      <input id="nw-name" name="name" maxlength="40" placeholder="— your name" autocomplete="name" />
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    </div>
+    <div class="nw-row">
+      <div class="swatches" role="radiogroup" aria-label="Note colour">
+        {["yellow", "pink", "green", "blue"].map((c, i) => <button type="button" class={"sw " + c + (i ? "" : " on")} data-c={c} aria-label={c} role="radio" aria-checked={i === 0 ? "true" : "false"}></button>)}
+      </div>
+      <button type="submit" class="stick mono">Stick it ↗</button>
+    </div>
+    <p class="nw-msg mono" data-nw-msg role="status"></p>
+  </form>
+  <p class="nw-count mono muted" data-nw-count></p>
+  <div class="nw-notes" data-nw-notes aria-live="polite"></div>
+</div>
+
+<script>
+  const root = document.querySelector("[data-nw]");
+  if (root) {
+    const box = root.querySelector("[data-nw-notes]"), form = root.querySelector("[data-nw-form]"), msg = root.querySelector("[data-nw-msg]");
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const rot = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 9) - 4) * 0.8; };
+    const when = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const card = (n, mine) => `<article class="nw-note ${esc(n.color)}${mine ? " mine" : ""}" style="--r:${rot(n.id)}deg"><span class="pin" aria-hidden="true"></span><p class="n-text">${esc(n.text)}</p><p class="n-by mono">${esc(n.name)} · ${when(n.at)}${mine ? " · waiting for me to read it" : ""}</p></article>`;
+    let mine = [];
+    try { mine = JSON.parse(localStorage.getItem("ty-my-notes") || "[]"); } catch (e) {}
+    let color = "yellow";
+    root.querySelectorAll(".sw").forEach((b) => b.addEventListener("click", () => {
+      color = b.dataset.c;
+      root.querySelectorAll(".sw").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
+      form.classList.remove("yellow", "pink", "green", "blue"); form.classList.add(color);
+    }));
+    async function load() {
+      let notes = [];
+      try { const r = await fetch("/api/notes"); if (r.ok) notes = (await r.json()).notes || []; } catch (e) {}
+      const ids = new Set(notes.map((n) => n.id));
+      mine = mine.filter((n) => !ids.has(n.id));
+      try { localStorage.setItem("ty-my-notes", JSON.stringify(mine)); } catch (e) {}
+      box.innerHTML = mine.map((n) => card(n, true)).join("") + notes.map((n) => card(n, false)).join("");
+      root.querySelector("[data-nw-count]").textContent = notes.length ? `${notes.length} ${notes.length === 1 ? "note" : "notes"} on the wall` : "No notes yet. Be the first.";
+      dispatchEvent(new CustomEvent("notes:loaded", { detail: { notes, mine } }));
+    }
+    load();
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      msg.textContent = "Sticking…";
+      try {
+        const r = await fetch("/api/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: fd.get("text"), name: fd.get("name"), website: fd.get("website"), color }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { msg.textContent = d.error || "That didn't work. Try again in a bit."; return; }
+        if (d.note) { mine.unshift(d.note); try { localStorage.setItem("ty-my-notes", JSON.stringify(mine)); } catch (e) {} }
+        form.reset();
+        msg.textContent = "Thank you! It goes up once I've read it.";
+        load();
+      } catch (err) { msg.textContent = "Couldn't reach the wall. Try again in a bit."; }
+    });
+  }
+</script>
+
+<style>
+  .nw { display: grid; gap: 1.2rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .hp { position: absolute; left: -9999px; }
+  .nw-count { margin: 0.4rem 0 0; font-size: 0.7rem; text-transform: uppercase; }
+  .nw-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 1.5rem 1.1rem; }
+  .nw :global(.nw-note) { position: relative; padding: 1.3rem 1rem 0.9rem; min-height: 150px; color: #1d1c1a; rotate: var(--r, 0deg); box-shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.35), inset 0 -18px 30px -24px rgba(0, 0, 0, 0.25); transition: rotate 0.5s var(--ease-back), translate 0.5s var(--ease-back); }
+  .nw :global(.nw-notes .nw-note:hover) { rotate: 0deg; translate: 0 -5px; }
+  .nw :global(.yellow) { background: #f7e59c; } .nw :global(.pink) { background: #f3cfc8; } .nw :global(.green) { background: #d6e6d3; } .nw :global(.blue) { background: #cfe0ec; }
+  .nw :global(.pin) { position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.3); }
+  .nw :global(.n-text) { margin: 0; font-family: "Caveat", "Bradley Hand", cursive; font-weight: 600; font-size: 1.5rem; line-height: 1.1; overflow-wrap: anywhere; }
+  .nw :global(.n-by) { margin: 0.8rem 0 0; font-size: 0.62rem; text-transform: uppercase; opacity: 0.65; }
+  .nw :global(.mine) { outline: 2px dashed rgba(0, 0, 0, 0.35); outline-offset: 4px; }
+  .nw-compose { --r: -1deg; display: grid; gap: 0.55rem; }
+  .nw-compose textarea, .nw-compose input { font: inherit; background: transparent; border: 0; outline: 0; color: #1d1c1a; resize: none; }
+  .nw-compose textarea { font-family: "Caveat", "Bradley Hand", cursive; font-weight: 600; font-size: 1.6rem; line-height: 1.15; }
+  .nw-compose input { font-family: var(--mono); font-size: 0.8rem; border-bottom: 1px dashed rgba(0, 0, 0, 0.4); padding: 0.2rem 0; width: 100%; }
+  .nw-row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+  .swatches { display: flex; gap: 0.4rem; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #1d1c1a; cursor: pointer; padding: 0; }
+  .sw.on { outline: 2px solid #1d1c1a; outline-offset: 2px; }
+  .sw.yellow { background: #f7e59c; } .sw.pink { background: #f3cfc8; } .sw.green { background: #d6e6d3; } .sw.blue { background: #cfe0ec; }
+  .stick { font-size: 0.74rem; text-transform: uppercase; color: #f4f2ed; background: var(--accent); border: 0; border-radius: 999px; padding: 0.55rem 0.95rem; cursor: pointer; }
+  .nw-msg { margin: 0; min-height: 1em; font-size: 0.7rem; }
+</style>

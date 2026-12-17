@@ -1,0 +1,37 @@
+// Everywhere I've been. [place, [lat, lng], [years]] — add a year when you go back.
+export const HOME = { name: "Singapore", ll: [1.3521, 103.8198] };
+export const NOW = { name: "New York", ll: [40.7128, -74.006], since: 2026 };
+
+export const COUNTRIES = [
+  { country: "Australia", region: "Oceania", places: [["Cairns", [-16.92, 145.77], [2004]], ["Adelaide", [-34.93, 138.6], [2005]], ["Melbourne", [-37.81, 144.96], [2015]], ["Sydney", [-33.87, 151.21], [2024]]] },
+  { country: "France", region: "Europe", places: [["France", [48.86, 2.35], [2006]]] },
+  { country: "United Kingdom", region: "Europe", places: [["London", [51.51, -0.13], [2006]]] },
+  { country: "Switzerland", region: "Europe", places: [["Switzerland", [46.95, 7.45], [2006]]] },
+  { country: "Germany", region: "Europe", places: [["Germany", [48.14, 11.58], [2006]]] },
+  { country: "Austria", region: "Europe", places: [["Austria", [48.21, 16.37], [2006]]] },
+  { country: "Netherlands", region: "Europe", places: [["Amsterdam", [52.37, 4.9], [2006]]] },
+  { country: "Italy", region: "Europe", places: [["Italy", [41.9, 12.5], [2006, 2024]]] },
+  { country: "Spain", region: "Europe", places: [["Spain", [40.42, -3.7], [2007, 2026]]] },
+  { country: "Portugal", region: "Europe", places: [["Portugal", [38.72, -9.14], [2007]]] },
+  { country: "Japan", region: "Asia", places: [["Hokkaido", [43.06, 141.35], [2008]], ["Osaka", [34.69, 135.5], [2018, 2019, 2023, 2024]], ["Tokyo", [35.68, 139.69], [2023, 2025]], ["Fukuoka", [33.59, 130.4], [2025]]] },
+  { country: "South Korea", region: "Asia", places: [["Korea", [37.57, 126.98], [2009]]] },
+  { country: "Taiwan", region: "Asia", places: [["Taiwan", [25.03, 121.57], [2010, 2014, 2023, 2025]]] },
+  { country: "Czechia", region: "Europe", places: [["Czech", [50.08, 14.44], [2011]]] },
+  { country: "Poland", region: "Europe", places: [["Poland", [50.06, 19.94], [2011]]] },
+  { country: "Hungary", region: "Europe", places: [["Hungary", [47.5, 19.04], [2011]]] },
+  { country: "Türkiye", region: "Europe", places: [["Turkey", [41.01, 28.98], [2012]]] },
+  { country: "South Africa", region: "Africa", places: [["Johannesburg", [-26.2, 28.05], [2013]]] },
+  { country: "China", region: "Asia", places: [["Sichuan", [30.9, 103.6], [2014]], ["Harbin", [45.8, 126.53], [2014]], ["Beijing", [39.9, 116.41], [2017]], ["Shenzhen", [22.54, 114.06], [2025]], ["Chongqing", [29.56, 106.55], [2025]], ["Chengdu", [30.57, 104.07], [2025]], ["Changsha", [28.23, 112.94], [2025]]] },
+  { country: "New Zealand", region: "Oceania", places: [["New Zealand", [-41.29, 174.78], [2016]]] },
+  { country: "United States", region: "Americas", places: [["New York", [40.71, -74.01], [2016]], ["Washington DC", [38.91, -77.04], [2016]], ["San Francisco", [37.77, -122.42], [2019]], ["Las Vegas", [36.17, -115.14], [2019]], ["Los Angeles", [34.05, -118.24], [2019]], ["Phoenix", [33.45, -112.07], [2019]], ["Virginia", [37.54, -77.44], [2023]]] },
+  { country: "Canada", region: "Americas", places: [["Canada", [43.65, -79.38], [2016]]] },
+  { country: "Hong Kong", region: "Asia", places: [["Hong Kong", [22.32, 114.17], [2016]]] },
+  { country: "Cambodia", region: "Asia", places: [["Cambodia", [13.36, 103.86], [2017]]] },
+  { country: "Thailand", region: "Asia", places: [["Chiang Mai", [18.79, 98.98], [2019]], ["Bangkok", [13.76, 100.5], [2022, 2023, 2025]]] },
+  { country: "Mongolia", region: "Asia", places: [["Mongolia", [47.89, 106.91], [2023]]] },
+  { country: "India", region: "Asia", places: [["Bangalore", [12.97, 77.59], [2024, 2025]]] },
+  { country: "Nepal", region: "Asia", places: [["Nepal", [27.72, 85.32], [2024]]] },
+  { country: "Kyrgyzstan", region: "Asia", places: [["Kyrgyzstan", [42.87, 74.59], [2024]]] },
+  { country: "United Arab Emirates", region: "Middle East", places: [["Dubai", [25.2, 55.27], [2024]]] },
+  { country: "Iceland", region: "Europe", places: [["Iceland", [64.15, -21.94], [2026]]] },
+];

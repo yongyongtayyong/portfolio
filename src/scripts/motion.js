@@ -2,6 +2,7 @@
 // marquees, pinned rails, portrait colour lens, cursor labels, lights toggle, ⌘K menu.
 // No dependencies. Under reduced motion everything is static and readable.
 
+import { flyOut, flyIn, flyScroll, overview, flyReady, isFlying } from "./fly.js";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = matchMedia("(pointer: fine)").matches;
 const root = document.documentElement;
@@ -10,24 +11,27 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const store = (kind, op, k, v) => { try { const s = kind === "local" ? localStorage : sessionStorage; return op === "get" ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 
-// ── page wipe ──────────────────────────────────────────────────────────────
-const wipe = document.querySelector(".wipe");
-if (wipe && root.classList.contains("t-in")) {
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    wipe.classList.add("out");
-    setTimeout(() => { root.classList.remove("t-in"); wipe.classList.remove("out"); }, 1100);
-  }));
-}
-addEventListener("pageshow", (e) => { if (e.persisted && wipe) { wipe.classList.remove("go", "out"); root.classList.remove("t-in"); } });
+// ── page travel: 3D flythrough (see fly.js) ─────────────────────────────────
 function navigate(href, label) {
   const url = new URL(href, location.href);
-  if (reduce || !wipe) { location.href = url.href; return; }
-  const span = wipe.querySelector("b span");
-  if (span) span.textContent = label || "Tay Yong";
-  store("session", "set", "ty-wipe", "1");
-  wipe.classList.add("go");
-  setTimeout(() => { location.href = url.href; }, 720);
+  if (reduce || !flyReady) { location.href = url.href; return; }
+  flyOut(url.href, label);
 }
+flyIn();
+document.querySelectorAll("[data-fly]").forEach((b) => b.addEventListener("click", () => overview()));
+addEventListener("keydown", (e) => {
+  if (e.key !== "f" || e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(document.activeElement?.tagName || "")) return;
+  if (!isFlying()) overview();
+});
+// in-page jumps marked data-fly-to travel along the ribbon
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-fly-to]");
+  if (!a || e.metaKey || e.ctrlKey) return;
+  const el = document.querySelector(a.getAttribute("href"));
+  if (!el) return;
+  e.preventDefault();
+  flyScroll(el.getBoundingClientRect().top + scrollY - 8);
+});
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href]");
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -73,7 +77,7 @@ const io = new IntersectionObserver((es) => es.forEach((en) => {
   if (!en.isIntersecting) return;
   io.unobserve(en.target); show(en.target);
 }), { threshold: 0.15, rootMargin: "0px 0px -6% 0px" });
-const arrive = root.classList.contains("t-in") ? 620 : 80;
+const arrive = root.classList.contains("fly-in") ? 1500 : 80;
 $$(".reveal, [data-split], .shutter, [data-decode]").forEach((el) => {
   if (el.dataset.now !== undefined) setTimeout(() => show(el), arrive);
   else io.observe(el);
@@ -170,6 +174,10 @@ if (pal) {
     ["Food atlas", "Page", go("/food", "Food")],
     ["Food in New York", "Map", go("/food#/new-york", "Food")],
     ["Food in New Jersey", "Map", go("/food#/new-jersey", "Food")],
+    ["Fly through this page in 3D", "Action", () => { closePal(); setTimeout(overview, 250); }],
+    ["Music — performances", "Page", go("/music", "Music")],
+    ["Travel — countries I've been to", "Page", go("/travel", "Travel")],
+    ["The wall — leave me a note", "Page", go("/personal#wall", "Personal")],
     ["Copy email — hello@tayyong.com", "Action", () => { closePal(); copy("hello@tayyong.com", "Email copied — say hi"); }],
     ["Write an email", "Action", () => { closePal(); location.href = "mailto:hello@tayyong.com"; }],
     ["CV (PDF)", "Link", () => { closePal(); open("/resume.pdf", "_blank", "noopener"); }],
@@ -207,7 +215,7 @@ if (pal) {
 const fits = $$("[data-fit]");
 function fitAll() {
   fits.forEach((el) => {
-    const box = el.parentElement.getBoundingClientRect().width;
+    const box = el.parentElement.offsetWidth;
     el.style.fontSize = "100px";
     const w = el.scrollWidth || 1;
     const k = parseFloat(el.dataset.fit) || 1;
@@ -278,6 +286,8 @@ layoutRails(); addEventListener("resize", layoutRails); addEventListener("load",
 
 let lastY = scrollY, vel = 0, navY = scrollY;
 function frame() {
+  // nothing on the page needs to move while it's flying; skipping this keeps the flight smooth
+  if (document.documentElement.classList.contains("flying")) { requestAnimationFrame(frame); return; }
   const y = scrollY, vh = innerHeight;
   vel = lerp(vel, y - lastY, 0.1); lastY = y;
   if (progress) { const max = document.documentElement.scrollHeight - vh; progress.style.transform = `scaleX(${max > 0 ? clamp(y / max, 0, 1) : 0})`; }
@@ -324,3 +334,4 @@ console.log("%cTay Yong", "font: 600 28px 'Inter Tight', sans-serif; letter-spac
 console.log("%cYou opened the console. Respect. Say hi → hello@tayyong.com  (tip: press ⌘K)", "font: 12px 'JetBrains Mono', monospace");
 
 export { splitEl, say, scramble, navigate };
+

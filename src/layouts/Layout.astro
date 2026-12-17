@@ -7,6 +7,7 @@ const links = [
   { href: "/", label: "Index", on: path === "/" },
   { href: "/personal", label: "Personal", on: path.startsWith("/personal") },
   { href: "/food", label: "Food", on: path.startsWith("/food") },
+  { href: "/travel", label: "Travel", on: path.startsWith("/travel") },
 ];
 const year = new Date().getFullYear();
 ---
@@ -28,18 +29,23 @@ const year = new Date().getFullYear();
       try {
         var t = localStorage.getItem("ty-theme");
         if (t) document.documentElement.dataset.theme = t;
-        if (sessionStorage.getItem("ty-wipe") && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("t-in");
-        sessionStorage.removeItem("ty-wipe");
+        var f = sessionStorage.getItem("ty-fly");
+        if (f && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.documentElement.classList.add("fly-in");
+          var img = JSON.parse(f).img;
+          if (img) document.documentElement.style.setProperty("--fly-bg", "url(" + img + ")");
+        }
       } catch (e) {}
     </script>
   </head>
   <body>
-    <div class="wipe" aria-hidden="true"><i></i><i><b><span>Tay Yong</span></b></i></div>
+    <div class="space" aria-hidden="true"><canvas></canvas></div>
     <div class="grain" aria-hidden="true"></div>
     <div class="progress" aria-hidden="true"></div>
     <div class="cur" aria-hidden="true"></div>
     <div class="toast" role="status" aria-live="polite"></div>
 
+    <div class="page">
     <header class="top mono">
       <a href="/" class="logo" data-wipe="Index">Tay Yong<sup>©{String(year).slice(2)}</sup></a>
       <nav class="navl" aria-label="Main">
@@ -49,6 +55,7 @@ const year = new Date().getFullYear();
       </nav>
       <div class="hdr-r">
         <span class="hdr-clock" data-clock>NYC 00:00:00</span>
+        <button class="hdr-btn" type="button" data-fly aria-label="Fly through this page in 3D"><span data-scramble>3D</span></button>
         <button class="hdr-btn" type="button" data-theme-toggle aria-label="Toggle lights"><span class="lamp"></span><span data-scramble>Lights</span></button>
         <button class="hdr-btn" type="button" data-palette aria-label="Open menu"><span data-scramble>Menu</span><kbd>⌘K</kbd></button>
       </div>
@@ -65,6 +72,8 @@ const year = new Date().getFullYear();
       </div>
       <div class="foot-name-box"><div class="foot-name" data-rise data-fit="0.998" aria-hidden="true"><span>Tay</span><span>Yong</span></div></div>
     </footer>
+    </div>
+    <div class="fly-catch" aria-hidden="true"></div>
 
     <div class="pal" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="pal-bg" data-pal-close></div>

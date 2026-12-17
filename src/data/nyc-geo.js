@@ -60,15 +60,15 @@ export const RIVERS = {
 
 // what the map frames, and the presets along its top
 export const VIEWS = {
-  all:        { label: "All",         lat: [40.6985, 40.7820], lon: [-74.1020, -73.9000] },
-  manhattan:  { label: "Manhattan",   lat: [40.7020, 40.7680], lon: [-74.0250, -73.9650] },
+  all:        { label: "All",         lat: [40.6840, 40.7820], lon: [-74.1020, -73.9000] },
+  manhattan:  { label: "Manhattan",   lat: [40.7020, 40.7780], lon: [-74.0250, -73.9650] },
   queens:     { label: "Queens",      lat: [40.7330, 40.7760], lon: [-73.9560, -73.8950] },
-  brooklyn:   { label: "Brooklyn",    lat: [40.6980, 40.7320], lon: [-73.9900, -73.9250] },
+  brooklyn:   { label: "Brooklyn",    lat: [40.6840, 40.7360], lon: [-73.9950, -73.9200] },
   jerseycity: { label: "Jersey City", lat: [40.7000, 40.7400], lon: [-74.1050, -74.0400] },
 };
 
 // places too far out for the frame get cards instead of cells
-export const OUTSIDE = ["Staten Island", "Jersey Gardens", "Catskills"];
+export const OUTSIDE = ["Staten Island", "The Mills at Jersey Gardens", "Catskills"];
 
 // ── abroad: same look, one map per place. base "sea" = water behind land, "land" = inland city
 export const ABROAD = {
@@ -81,7 +81,13 @@ export const ABROAD = {
       [[1.476,103.580],[1.472,103.700],[1.470,103.760],[1.472,103.790],[1.480,103.820],[1.472,103.850],[1.462,103.880],[1.448,103.920],[1.442,103.960],[1.432,104.000],[1.422,104.060],[1.700,104.100],[1.700,103.550]],
     ],
     rivers: [],
-    places: { "Dumpling Darlings": [1.2803, 103.8470], "Hainanese Delicacy": [1.3073, 103.8336], "Sushi Bar": [1.3025, 103.8343], "Ya Kun Kaya Toast": [1.2836, 103.8486] },
+    places: {
+      "Dumpling Darlings": [1.2803, 103.8470], "Hainanese Delicacy": [1.3073, 103.8336], "Sushi Bar": [1.3025, 103.8343], "Ya Kun Kaya Toast": [1.2836, 103.8486],
+      "363 Katong Laksa": [1.3120, 103.7958], "Umami": [1.3155, 103.8925], "The Neighbourwok": [1.3515, 103.7426],
+      "No.5 Bukit Timah Frog Porridge": [1.3415, 103.7765], "Outram Park Fried Kway Teow Mee": [1.2853, 103.8460],
+      "Yummy Sarawak Kolo Mee": [1.3466, 103.9447], "Fong Seng Nasi Lemak": [1.2960, 103.7712], "Xin Yue Lai Bak Kut Teh": [1.3110, 103.8610],
+      "En Yeoh's Bak Kut Teh": [1.2851, 103.8448],
+    },
     type: [["Singapore", 1.360, 103.800, 0, 1], ["Johor", 1.520, 103.760, 0, 1], ["Johor Strait", 1.462, 103.900, -12, 0], ["Singapore Strait", 1.252, 103.920, 0, 0]],
   },
   th: {

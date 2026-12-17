@@ -51,7 +51,12 @@ export const AREAS = {
   "Sunnyside":        { state: "ny", borough: "Queens",    ll: [40.7433, -73.9196] },
   // Brooklyn
   "Williamsburg":     { state: "ny", borough: "Brooklyn",  ll: [40.7135, -73.9545] },
+  "Greenpoint":       { state: "ny", borough: "Brooklyn",  ll: [40.7305, -73.9545] },
+  "Flatbush":         { state: "ny", borough: "Brooklyn",  ll: [40.6901, -73.9817] },
   // Manhattan
+  "Upper East Side":  { state: "ny", borough: "Manhattan", ll: [40.7736, -73.9566] },
+  "Union Square":     { state: "ny", borough: "Manhattan", ll: [40.7359, -73.9906] },
+  "South Village":    { state: "ny", borough: "Manhattan", ll: [40.7290, -74.0005] },
   "Hell's Kitchen":   { state: "ny", borough: "Manhattan", ll: [40.7628, -73.9902] },
   "Rockefeller Center": { state: "ny", borough: "Manhattan", ll: [40.7590, -73.9790] },
   "Midtown":          { state: "ny", borough: "Manhattan", ll: [40.7535, -73.9848] },
@@ -73,7 +78,7 @@ export const AREAS = {
   "Lincoln Park":     { state: "nj", borough: "Jersey City", ll: [40.7262, -74.0790] },
   "West Side Ave":    { state: "nj", borough: "Jersey City", ll: [40.7148, -74.0868] },
   "Communipaw":       { state: "nj", borough: "Jersey City", ll: [40.7128, -74.0627] },
-  "Jersey Gardens":   { state: "nj", borough: "Elizabeth",   ll: [40.6614, -74.1702] },
+  "The Mills at Jersey Gardens": { state: "nj", borough: "Elizabeth",   ll: [40.6614, -74.1702] },
   // Abroad
   "Singapore":        { state: "sg", borough: "Singapore", ll: [1.3521, 103.8198] },
   "Bangkok":          { state: "th", borough: "Bangkok",   ll: [13.7563, 100.5018] },
@@ -119,7 +124,7 @@ export const PLACES = [
 
   // ── Manhattan: Midtown & west ──────────────────────────
   { name: "The Den at Monkey Thief",    area: "Hell's Kitchen", rating: 9, cuisine: "Pan-Asian cocktail bar", price: 3 },
-  { name: "Four Four South Village",    area: "Hell's Kitchen", rating: 7, cuisine: "Taiwanese", price: 2 },
+  { name: "Four Four South Village",    area: "South Village", rating: 7, cuisine: "Taiwanese", price: 2 },
   { name: "Showa Era Izakaya",          area: "Hell's Kitchen", rating: 6, cuisine: "Izakaya", price: 2 },
   { name: "MYKA",                       area: "Rockefeller Center", rating: 8, cuisine: "Frozen yogurt", price: 1 },
   { name: "Cho Dang Gol",               area: "Midtown", rating: 9, cuisine: "Korean tofu", price: 2 },
@@ -194,9 +199,21 @@ export const PLACES = [
   { name: "Rise and Cafe",              area: "Communipaw", rating: 7, cuisine: "Café", price: 1 },            // est
   { name: "Violet's From Jamaica",      area: "Lincoln Park", rating: 7, cuisine: "Jamaican", price: 1 },
   { name: "Bowl Burger Bistro",         area: "Lincoln Park", rating: 5, cuisine: "Burgers", price: 1 },       // est
-  { name: "Johnny Rockets",             area: "Jersey Gardens", rating: 8, cuisine: "Burgers", price: 2 },
+  { name: "Johnny Rockets",             area: "The Mills at Jersey Gardens", rating: 8, cuisine: "Burgers", price: 2 },
 
   // ── Abroad (from the old personal page) ────────────────
+  // added Dec 2026
+  { name: "Union Square Cafe",          area: "Flatiron", rating: 8, cuisine: "American", price: 3 },
+  { name: "Junior's Cheesecake",        area: "Flatbush", rating: 7, cuisine: "Diner", price: 2, dish: "Cheesecake" },
+  { name: "Wenwen",                     area: "Greenpoint", rating: 7, cuisine: "Taiwanese", price: 2 },
+  { name: "Pranakhon",                  area: "Union Square", rating: 9, cuisine: "Thai", price: 2 },
+  { name: "Birley Bakery",              area: "Upper East Side", rating: 7, cuisine: "Café", price: 2 },          // est
+  { name: "Mark Hot Dog Truck",         area: "Upper East Side", rating: 6, cuisine: "American", price: 1 },      // est
+  { name: "NR",                         area: "Upper East Side", rating: 5, cuisine: "Japanese", price: 2 },      // est
+  { name: "Leon's Bagels",              area: "Williamsburg", rating: 8, cuisine: "Bagels", price: 1 },
+  { name: "Moono",                      area: "Chelsea", rating: 7, cuisine: "Korean", price: 2 },                // est
+  { name: "Between the Bagels",         area: "Astoria", rating: 7, cuisine: "Bagels", price: 1 },
+
   { name: "Dumpling Darlings",  area: "Singapore", rating: null, cuisine: "Italian", price: 2, dish: "Pierogi",
     where: "Amoy Street", note: "I have been dreaming of the pierogi since I first had it." },
   { name: "Hainanese Delicacy", area: "Singapore", rating: null, cuisine: "Chinese", price: 1, dish: "Chicken rice",
@@ -205,6 +222,24 @@ export const PLACES = [
     where: "Ngee Ann City", note: "Make all the judgement you want — no wasabi, no ginger." },
   { name: "Ya Kun Kaya Toast",  area: "Singapore", rating: null, cuisine: "Café", price: 1, dish: "Steamed kaya toast",
     where: "Islandwide", note: "Lowkey, the steamed kaya toast is better." },
+  { name: "363 Katong Laksa",   area: "Singapore", rating: null, cuisine: "Singaporean", price: 1, dish: "Laksa",
+    where: "Holland Village Market & Food Centre" },
+  { name: "Umami",              area: "Singapore", rating: null, cuisine: "Singaporean", price: 1, dish: "Hokkien mee",
+    where: "709 Geylang Road" },
+  { name: "The Neighbourwok",   area: "Singapore", rating: null, cuisine: "Singaporean", price: 1, dish: "Hokkien mee",
+    where: "177 Bukit Batok West Avenue 8" },
+  { name: "No.5 Bukit Timah Frog Porridge", area: "Singapore", rating: null, cuisine: "Chinese", price: 2, dish: "Frog leg porridge",
+    where: "5 Cheong Chin Nam Road" },
+  { name: "Outram Park Fried Kway Teow Mee", area: "Singapore", rating: null, cuisine: "Singaporean", price: 1, dish: "Char kway teow",
+    where: "Hong Lim Market & Food Centre" },
+  { name: "Yummy Sarawak Kolo Mee", area: "Singapore", rating: null, cuisine: "Malaysian", price: 1, dish: "Kolo mee",
+    where: "Tampines Round Market & Food Centre" },
+  { name: "Fong Seng Nasi Lemak", area: "Singapore", rating: null, cuisine: "Singaporean", price: 1, dish: "Nasi lemak",
+    where: "22 Clementi Road" },
+  { name: "Xin Yue Lai Bak Kut Teh", area: "Singapore", rating: null, cuisine: "Malaysian", price: 2, dish: "Bak kut teh",
+    where: "Horne Road" },
+  { name: "En Yeoh's Bak Kut Teh", area: "Singapore", rating: null, cuisine: "Malaysian", price: 2, dish: "Bak kut teh",
+    where: "Chinatown Point" },
   { name: "Copper Buffet",      area: "Bangkok", rating: null, cuisine: "Thai", price: 3, dish: "Everything",
     where: "Nonthaburi", note: "I would fly there just to eat it again." },
   { name: "羅記牛肉貓耳麵",       area: "Hsinchu", rating: null, cuisine: "Taiwanese", price: 1, dish: "Mapo tofu",
